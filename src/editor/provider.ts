@@ -114,7 +114,9 @@ export class InksealEditorProvider implements vscode.CustomEditorProvider<Inksea
     const { doc } = entry;
     this.post(entry, {
       type: 'load',
-      pdf: doc.state.display,
+      // VS Code only transfers typed arrays whose constructor is exactly Uint8Array; a Node Buffer
+      // (what fs reads return) would be JSON-serialized instead. Send a plain copy.
+      pdf: new Uint8Array(doc.state.display),
       annotations: doc.backupAnnotations ?? doc.state.annotations,
       info: doc.state.info,
       settings: this.settings(doc),

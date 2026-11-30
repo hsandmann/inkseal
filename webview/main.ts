@@ -359,6 +359,17 @@ async function fillQuotes(anns: Annotation[]) {
 
 // ---------- messages ----------
 
+/** Accepts the PDF bytes in any shape a host may send them. */
+function toBytes(d: any): Uint8Array {
+  if (d instanceof Uint8Array) return d;
+  if (d instanceof ArrayBuffer) return new Uint8Array(d);
+  if (ArrayBuffer.isView(d)) return new Uint8Array(d.buffer, d.byteOffset, d.byteLength);
+  if (d && d.type === 'Buffer' && Array.isArray(d.data)) return Uint8Array.from(d.data);
+  if (Array.isArray(d)) return Uint8Array.from(d);
+  if (d && typeof d === 'object') return Uint8Array.from(Object.values(d) as number[]);
+  throw new Error('Invalid PDF data');
+}
+
 window.addEventListener('message', async (ev: MessageEvent<ToWebview>) => {
   const m = ev.data;
   switch (m.type) {
@@ -373,7 +384,7 @@ window.addEventListener('message', async (ev: MessageEvent<ToWebview>) => {
       loading.hidden = false;
       try {
         if (prev?.zoom) viewer.zoomMode = prev.zoom;
-        await viewer.open(m.pdf);
+        await viewer.open(toBytes(m.pdf));
         loading.hidden = true;
         renderToolbar();
         renderAll();
