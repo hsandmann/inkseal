@@ -6,7 +6,8 @@ import type { Annotation, FromWebview, SignRequest, ToWebview, ViewState, Webvie
 import { InksealDocument } from './document';
 import { CredentialStore } from './credentials';
 import { signPdf, resolvePolicy, PolicyChoice } from '../sign/signer';
-import { maskCpf } from '../sign/pfx';
+import { maskCpf, WrongPasswordError } from '../sign/pfx';
+import { log, showLog } from '../log';
 import { locale, t } from '../i18n';
 import { commentsMarkdown } from './export';
 
@@ -187,6 +188,13 @@ export class InksealEditorProvider implements vscode.CustomEditorProvider<Inksea
       case 'sign':
         await this.sign(entry, m.request);
         break;
+      case 'getCertificate':
+        await this.sendCertificate(entry);
+        break;
+      case 'chooseCertificate':
+        await this.creds.chooseCertificate();
+        await this.sendCertificate(entry);
+        break;
       case 'error':
         vscode.window.showErrorMessage(m.text);
         break;
@@ -277,20 +285,39 @@ export class InksealEditorProvider implements vscode.CustomEditorProvider<Inksea
     await vscode.window.showTextDocument(td, vscode.ViewColumn.Beside);
   }
 
+  private async sendCertificate(entry: PanelEntry) {
+    const p = this.creds.currentPath();
+    this.post(entry, { type: 'certificate', path: p, name: p ? path.basename(p) : '' });
+  }
+
   private async sign(entry: PanelEntry, req: SignRequest) {
     const { doc } = entry;
-    const done = (ok: boolean) => this.post(entry, { type: 'signDone', ok });
+    const done = (ok: boolean, error?: string, wrongPassword?: boolean) => this.post(entry, { type: 'signDone', ok, error, wrongPassword });
     try {
+      log(`sign requested: visible=${req.visible} page=${req.page + 1}`);
+      if (!this.creds.currentPath()) return done(false, t('noCertificate'));
+
+      let creds;
+      try {
+        let password = req.password;
+        if (!password && !this.creds.isCached()) password = (await this.creds.savedPassword()) ?? '';
+        creds = await this.creds.load(password);
+      } catch (e: any) {
+        if (e instanceof WrongPasswordError) {
+          log('wrong password');
+          return done(false, t('wrongPassword'), true);
+        }
+        throw e;
+      }
+
       if (doc.dirty) {
         const choice = await vscode.window.showWarningMessage(t('unsavedBeforeSign'), { modal: true }, t('saveAndSign'));
         if (choice !== t('saveAndSign')) return done(false);
         // Save through VS Code so its dirty marker is cleared too.
         entry.panel.reveal(undefined, false);
         await vscode.commands.executeCommand('workbench.action.files.save');
-        if (doc.dirty) return done(false);
+        if (doc.dirty) return done(false, t('saveFailed', ''));
       }
-      const creds = await this.creds.get();
-      if (!creds) return done(false);
 
       const cfg = vscode.workspace.getConfiguration('inkseal.signature');
       const policyChoice = cfg.get<PolicyChoice>('policy', 'auto');
@@ -320,12 +347,29 @@ export class InksealEditorProvider implements vscode.CustomEditorProvider<Inksea
       this.markSelfWrite(doc);
       await doc.replaceBytes(signed);
       this.markSelfWrite(doc);
+      log(`signed ${doc.uri.fsPath} (${signed.length} bytes)`);
       this.broadcastLoad(doc);
       done(true);
       vscode.window.showInformationMessage(t('signed', creds.name));
     } catch (e: any) {
-      done(false);
-      vscode.window.showErrorMessage(t('signFailed', e?.message ?? String(e)));
+      const msg = e?.message ?? String(e);
+      log(`sign failed: ${e?.stack ?? msg}`);
+      done(false, t('signFailed', msg));
+      vscode.window.showErrorMessage(t('signFailed', msg), t('showLog')).then((c) => c && showLog());
+    }
+  }
+
+  async testCertificate() {
+    try {
+      const creds = await this.creds.get();
+      if (!creds) return;
+      vscode.window.showInformationMessage(
+        t('certTest', creds.name, creds.issuerName, creds.notAfter.toLocaleDateString(), creds.cpf ? ` — CPF ${maskCpf(creds.cpf)}` : ''),
+      );
+      for (const e of this.panels) if (e.ready) this.sendCertificate(e);
+    } catch (e: any) {
+      log(`certificate test failed: ${e?.stack ?? e}`);
+      vscode.window.showErrorMessage(t('signFailed', e?.message ?? String(e)), t('showLog')).then((c) => c && showLog());
     }
   }
 

@@ -17,7 +17,8 @@ window.acquireVsCodeApi = () => ({
       send({ type: 'load', pdf, annotations: HARNESS.annotations, info: HARNESS.info, settings: { author: 'Humberto', colors: [], locale: 'pt', signReason: '', signLocation: '', readOnly: false } });
       send({ type: 'savedSignatures', images: [] });
     }
-    if (m.type === 'sign') setTimeout(() => send({ type: 'signDone', ok: false }), 300);
+    if (m.type === 'getCertificate' || m.type === 'chooseCertificate') send({ type: 'certificate', path: '/Users/x/certificado-a1.pfx', name: 'certificado-a1.pfx' });
+    if (m.type === 'sign') setTimeout(() => send(m.request.password === 'certa' ? { type: 'signDone', ok: true } : { type: 'signDone', ok: false, error: 'Senha incorreta. Tente de novo.', wrongPassword: true }), 300);
   },
 });
 </script>

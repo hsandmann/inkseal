@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import { InksealEditorProvider } from './editor/provider';
 import { CredentialStore } from './editor/credentials';
 import { t } from './i18n';
+import { showLog } from './log';
 
 export function activate(ctx: vscode.ExtensionContext) {
   const creds = new CredentialStore(ctx);
@@ -14,6 +15,8 @@ export function activate(ctx: vscode.ExtensionContext) {
     }),
     vscode.commands.registerCommand('inkseal.signWithCertificate', () => provider.startSigning()),
     vscode.commands.registerCommand('inkseal.chooseCertificate', () => creds.chooseCertificate()),
+    vscode.commands.registerCommand('inkseal.testCertificate', () => provider.testCertificate()),
+    vscode.commands.registerCommand('inkseal.showLog', () => showLog()),
     vscode.commands.registerCommand('inkseal.forgetPassword', async () => {
       await creds.forgetPasswords();
       vscode.window.showInformationMessage(t('passwordForgotten'));

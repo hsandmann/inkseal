@@ -1,5 +1,7 @@
 // Loads a PKCS#12 (.pfx/.p12) file — e.g. an ICP-Brasil A1 certificate — into a key and a chain.
 import forge from 'node-forge';
+import { spawnSync } from 'child_process';
+import { existsSync } from 'fs';
 import { X509Certificate, createPrivateKey, KeyObject } from 'crypto';
 
 export interface Credentials {
@@ -17,7 +19,21 @@ export interface Credentials {
 
 export class WrongPasswordError extends Error {}
 
-export function loadPfx(pfx: Uint8Array, password: string): Credentials {
+/** Loads with node-forge; if that fails for any reason other than a wrong password, tries openssl. */
+export function loadPfx(pfx: Uint8Array, password: string, log: (s: string) => void = () => {}): Credentials {
+  try {
+    return loadWithForge(pfx, password);
+  } catch (e: any) {
+    log(`node-forge: ${e?.message ?? e}`);
+    const alt = loadWithOpenssl(pfx, password, log);
+    if (alt === 'wrong-password') throw new WrongPasswordError('Senha incorreta.');
+    if (alt) return alt;
+    if (e instanceof WrongPasswordError) throw e;
+    throw e;
+  }
+}
+
+function loadWithForge(pfx: Uint8Array, password: string): Credentials {
   let p12: forge.pkcs12.Pkcs12Pfx;
   // Keep each certificate's own ASN.1 so we can re-emit its exact DER (rebuilding it from parsed
   // fields could change string types and break the issuer's signature).
@@ -32,7 +48,7 @@ export function loadPfx(pfx: Uint8Array, password: string): Credentials {
     p12 = forge.pkcs12.pkcs12FromAsn1(asn1, false, password);
   } catch (e: any) {
     const msg = String(e?.message ?? e);
-    if (/mac|password|invalid/i.test(msg)) throw new WrongPasswordError('Senha incorreta ou arquivo inválido.');
+    if (/MAC could not be verified|Invalid password/i.test(msg)) throw new WrongPasswordError('Senha incorreta.');
     throw new Error(`Não foi possível ler o certificado: ${msg}`);
   } finally {
     (forge.pki as any).certificateFromAsn1 = origFromAsn1;
@@ -53,6 +69,10 @@ export function loadPfx(pfx: Uint8Array, password: string): Credentials {
     .map((b) => (b.cert ? (b.cert as any).__asn1 ?? forge.pki.certificateToAsn1(b.cert) : (b as any).asn1))
     .filter(Boolean)
     .map((a) => new X509Certificate(derOf(a)));
+  return buildCredentials(key, certs);
+}
+
+function buildCredentials(key: KeyObject, certs: X509Certificate[]): Credentials {
   const signer = certs.find((c) => {
     try {
       return c.checkPrivateKey(key);
@@ -73,6 +93,35 @@ export function loadPfx(pfx: Uint8Array, password: string): Credentials {
   }
 
   return { key, cert: signer, chain, ...describe(signer), notAfter: new Date(signer.validTo) };
+}
+
+const OPENSSL_CANDIDATES = ['openssl', '/opt/homebrew/bin/openssl', '/usr/local/bin/openssl', '/usr/bin/openssl', 'C:\\Program Files\\Git\\usr\\bin\\openssl.exe', 'C:\\Program Files\\OpenSSL-Win64\\bin\\openssl.exe'];
+
+/** Fallback reader using the openssl CLI (the password goes through an environment variable). */
+function loadWithOpenssl(pfx: Uint8Array, password: string, log: (s: string) => void): Credentials | 'wrong-password' | null {
+  const env = { ...process.env, INKSEAL_PFX_PASSWORD: password };
+  for (const bin of OPENSSL_CANDIDATES) {
+    if (bin.includes('/') || bin.includes('\\')) {
+      if (!existsSync(bin)) continue;
+    }
+    for (const extra of [[], ['-legacy']]) {
+      const r = spawnSync(bin, ['pkcs12', '-nodes', '-passin', 'env:INKSEAL_PFX_PASSWORD', ...extra], { input: Buffer.from(pfx), env, timeout: 15000, maxBuffer: 16 * 1024 * 1024 });
+      if (r.error) break; // binary not found
+      const out = r.stdout?.toString('latin1') ?? '';
+      const err = r.stderr?.toString('latin1') ?? '';
+      if (r.status === 0 && out.includes('-----BEGIN')) {
+        const keyPem = /-----BEGIN (?:RSA |EC |ENCRYPTED )?PRIVATE KEY-----[\s\S]+?-----END (?:RSA |EC |ENCRYPTED )?PRIVATE KEY-----/.exec(out)?.[0];
+        const certPems = out.match(/-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----/g) ?? [];
+        if (!keyPem || !certPems.length) return null;
+        log(`openssl (${bin}${extra.length ? ' -legacy' : ''}): OK`);
+        return buildCredentials(createPrivateKey(keyPem), certPems.map((p) => new X509Certificate(p)));
+      }
+      log(`openssl (${bin}${extra.length ? ' -legacy' : ''}): ${err.trim().split('\n')[0]}`);
+      if (/mac verify|invalid password/i.test(err)) return 'wrong-password';
+      if (!/unsupported|legacy|RC2|algorithm/i.test(err)) break;
+    }
+  }
+  return null;
 }
 
 function derOf(a: forge.asn1.Asn1): Buffer {

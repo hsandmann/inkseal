@@ -17,5 +17,7 @@
   "cfg.tsa": "Endereço do servidor de carimbo do tempo RFC 3161 (opcional), por exemplo `http://timestamp.digicert.com`. Acrescenta uma hora de assinatura confiável (PAdES B-T).",
   "cfg.reason": "Motivo padrão da assinatura.",
   "cfg.location": "Local padrão da assinatura.",
-  "cfg.remember": "Lembrar a senha do certificado no chaveiro do sistema operacional (armazenamento seguro do VS Code)."
+  "cfg.remember": "Lembrar a senha do certificado no chaveiro do sistema operacional (armazenamento seguro do VS Code).",
+  "cmd.testCert": "Testar Certificado…",
+  "cmd.showLog": "Mostrar Log"
 }

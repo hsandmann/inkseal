@@ -17,5 +17,7 @@
   "cfg.tsa": "RFC 3161 timestamp server URL (optional), e.g. `http://timestamp.digicert.com`. Adds a trusted signing time (PAdES B-T).",
   "cfg.reason": "Default signing reason.",
   "cfg.location": "Default signing location.",
-  "cfg.remember": "Remember the certificate password in the operating system keychain (VS Code secret storage)."
+  "cfg.remember": "Remember the certificate password in the operating system keychain (VS Code secret storage).",
+  "cmd.testCert": "Test Certificate…",
+  "cmd.showLog": "Show Log"
 }

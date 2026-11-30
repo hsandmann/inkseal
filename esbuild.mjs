@@ -22,7 +22,7 @@ const builds = [
   { ...common, entryPoints: ['webview/main.ts'], outfile: 'dist/webview.js', platform: 'browser', format: 'esm', target: 'chrome120', loader: { '.css': 'text' } },
 ];
 if (args.has('--tests')) {
-  for (const t of ['core', 'sign']) builds.push({ ...common, minify: false, entryPoints: [`test/${t}.test.ts`], outfile: `test/out/${t}.test.js`, platform: 'node', format: 'cjs' });
+  for (const t of ['core', 'sign', 'pfx']) builds.push({ ...common, minify: false, entryPoints: [`test/${t}.test.ts`], outfile: `test/out/${t}.test.js`, platform: 'node', format: 'cjs' });
 }
 
 if (production) rmSync('dist', { recursive: true, force: true });

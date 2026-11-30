@@ -231,10 +231,46 @@ export function signaturePad(store: Store, onPick: (png: string) => void, onCanc
   render();
 }
 
-export function signDialog(store: Store, visible: boolean, onSubmit: (o: { reason: string; location: string; image: string | null }) => void) {
-  const reason = h('input', { type: 'text', class: 'text-input', value: store.settings.signReason, placeholder: t('reason') }) as HTMLInputElement;
-  const location = h('input', { type: 'text', class: 'text-input', value: store.settings.signLocation, placeholder: t('location') }) as HTMLInputElement;
-  let image: string | null = null;
+export interface SignDialogValues {
+  reason: string;
+  location: string;
+  image: string | null;
+  password: string;
+}
+
+/** Certificate file chosen in the host, shown in the sign dialog. */
+export const certificateState = { path: '', name: '', listeners: new Set<() => void>() };
+export function setCertificate(path: string, name: string) {
+  certificateState.path = path;
+  certificateState.name = name;
+  for (const l of certificateState.listeners) l();
+}
+
+export function signDialog(
+  store: Store,
+  visible: boolean,
+  onSubmit: (o: SignDialogValues) => void,
+  prev?: Partial<SignDialogValues> & { error?: string },
+) {
+  post({ type: 'getCertificate' });
+  const reason = h('input', { type: 'text', class: 'text-input', value: prev?.reason ?? store.settings.signReason, placeholder: t('reason') }) as HTMLInputElement;
+  const location = h('input', { type: 'text', class: 'text-input', value: prev?.location ?? store.settings.signLocation, placeholder: t('location') }) as HTMLInputElement;
+  const password = h('input', { type: 'password', class: 'text-input', placeholder: t('certPassword'), autocomplete: 'off' }) as HTMLInputElement;
+  let image: string | null = prev?.image ?? null;
+
+  const certName = h('span', { class: 'cert-name' });
+  const certRow = h('div', { class: 'cert-row' },
+    h('i', { class: 'codicon codicon-key' }),
+    certName,
+    h('button', { class: 'secondary-btn', onclick: () => post({ type: 'chooseCertificate' }) }, t('chooseCert')));
+  const renderCert = () => {
+    certName.textContent = certificateState.name || t('noCertChosen');
+    certName.classList.toggle('missing', !certificateState.name);
+    certName.title = certificateState.path;
+  };
+  renderCert();
+  certificateState.listeners.add(renderCert);
+
   const grid = h('div', { class: 'saved-grid compact' });
   const renderGrid = () => {
     grid.replaceChildren(
@@ -243,17 +279,33 @@ export function signDialog(store: Store, visible: boolean, onSubmit: (o: { reaso
     );
   };
   renderGrid();
+  const errorEl = h('div', { class: 'form-error', role: 'alert' }, prev?.error ?? '');
+  errorEl.hidden = !prev?.error;
+
+  const submit = () => {
+    if (!certificateState.name) {
+      errorEl.textContent = t('noCertChosen');
+      errorEl.hidden = false;
+      return;
+    }
+    m.close();
+    onSubmit({ reason: reason.value.trim(), location: location.value.trim(), image, password: password.value });
+  };
+  password.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') submit();
+  });
+
   const body = h('div', { class: 'form' },
+    errorEl,
+    h('div', { class: 'field' }, h('div', { class: 'field-label' }, t('certificate')), certRow),
+    h('label', {}, t('certPassword'), password),
     h('label', {}, t('reason'), reason),
     h('label', {}, t('location'), location),
-    visible ? h('div', { class: 'field' }, h('div', { class: 'field-label' }, t('includeHandwritten')), grid) : h('div', { class: 'hint' }, t('invisible')),
+    visible ? h('div', { class: 'field' }, h('div', { class: 'field-label' }, t('includeHandwritten')), grid) : h('div', { class: 'hint' }, t('invisibleHint')),
   );
   const m = modal(t('signDialogTitle'), body, [
     btn(t('cancel'), () => m.close()),
-    btn(t('continue'), () => {
-      m.close();
-      onSubmit({ reason: reason.value.trim(), location: location.value.trim(), image });
-    }, true),
-  ]);
-  setTimeout(() => reason.focus(), 50);
+    btn(t('signNow'), submit, true),
+  ], () => certificateState.listeners.delete(renderCert));
+  setTimeout(() => password.focus(), 50);
 }

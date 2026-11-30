@@ -124,6 +124,8 @@ export interface SignRequest {
   location: string;
   /** Optional handwritten signature image (base64 PNG) drawn in the appearance. */
   image: string | null;
+  /** Certificate password typed in the sign dialog (never stored by the webview). */
+  password: string;
 }
 
 export type ToWebview =
@@ -136,7 +138,8 @@ export type ToWebview =
   | { type: 'startSignPlacement' }
   | { type: 'toast'; text: string; kind?: 'info' | 'error' }
   | { type: 'imagePicked'; purpose: 'image' | 'signature'; data: string; mime: 'image/png' | 'image/jpeg' }
-  | { type: 'signDone'; ok: boolean };
+  | { type: 'signDone'; ok: boolean; error?: string; wrongPassword?: boolean }
+  | { type: 'certificate'; path: string; name: string };
 
 export type FromWebview =
   | { type: 'ready' }
@@ -146,6 +149,8 @@ export type FromWebview =
   | { type: 'saveSignatureImage'; image: string }
   | { type: 'deleteSignatureImage'; index: number }
   | { type: 'sign'; request: SignRequest }
+  | { type: 'getCertificate' }
+  | { type: 'chooseCertificate' }
   | { type: 'error'; text: string }
   | { type: 'openExternal'; url: string };
 

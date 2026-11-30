@@ -349,11 +349,12 @@ export class Interaction {
     } else if (d.kind === 'sign-rect') {
       this.tempRect = null;
       this.cancelModes();
-      const rc = cssRect(d.startCss, d.cur);
+      let rc = cssRect(d.startCss, d.cur);
       if (rc.width < 20 || rc.height < 12) {
-        this.hooks.render();
-        this.hooks.onSignRect(d.page.index, null);
-        return;
+        // A click: default 200 x 64 pt box centred on it, kept inside the page.
+        const w = 200 * this.viewer.zoom, h = 64 * this.viewer.zoom;
+        const pw = d.page.el.clientWidth, ph = d.page.el.clientHeight;
+        rc = { left: Math.min(Math.max(0, d.startCss[0] - w / 2), Math.max(0, pw - w)), top: Math.min(Math.max(0, d.startCss[1] - h / 2), Math.max(0, ph - h)), width: Math.min(w, pw), height: Math.min(h, ph) };
       }
       const vp = d.page.viewport;
       const a = vp.convertToPdfPoint(rc.left, rc.top), b = vp.convertToPdfPoint(rc.left + rc.width, rc.top + rc.height);

@@ -5,7 +5,7 @@ import { Viewer, ZoomMode } from './viewer';
 import { renderAnnotation, renderHighlightFill, renderSelection, renderTempRect, rgbToHex } from './render';
 import { Interaction, Tool, MARKUP_TOOLS, ToolStyle } from './tools';
 import { Sidebar, h } from './sidebar';
-import { signaturePad, signDialog } from './dialogs';
+import { signaturePad, signDialog, setCertificate, SignDialogValues } from './dialogs';
 import { icons } from './icons';
 import { setLocale, t, Key } from './i18n';
 
@@ -59,7 +59,7 @@ const interaction = new Interaction(viewer, store, {
   onSignRect: (page, rect) => {
     hintBar.hidden = true;
     if (!rect) return;
-    signDialog(store, true, (o) => requestSign({ visible: true, page, rect, ...o }));
+    openSignDialog({ visible: true, page, rect });
   },
   toast,
 });
@@ -280,16 +280,24 @@ function beginCertificateSigning() {
   hintBar.replaceChildren(
     h('span', { class: 'btn-icon', html: icons.seal }),
     h('span', {}, t('signPlaceHint')),
-    h('button', { class: 'secondary-btn', onclick: () => { interaction.cancelModes(); hintBar.hidden = true; signDialog(store, false, (o) => requestSign({ visible: false, page: currentPage, rect: [0, 0, 0, 0], ...o })); } }, t('invisible')),
+    h('button', { class: 'secondary-btn', onclick: () => { interaction.cancelModes(); hintBar.hidden = true; openSignDialog({ visible: false, page: currentPage, rect: [0, 0, 0, 0] }); } }, t('invisible')),
     h('button', { class: 'secondary-btn', onclick: () => { interaction.cancelModes(); hintBar.hidden = true; } }, t('cancel')),
   );
 }
 
 let busy: HTMLElement | null = null;
-function requestSign(r: { visible: boolean; page: number; rect: [number, number, number, number]; reason: string; location: string; image: string | null }) {
+type Placement = { visible: boolean; page: number; rect: [number, number, number, number] };
+let lastSign: { placement: Placement; values: SignDialogValues } | null = null;
+
+function openSignDialog(placement: Placement, prev?: Partial<SignDialogValues> & { error?: string }) {
+  signDialog(store, placement.visible, (values) => requestSign(placement, values), prev);
+}
+
+function requestSign(placement: Placement, values: SignDialogValues) {
+  lastSign = { placement, values: { ...values, password: '' } };
   busy = h('div', { class: 'busy' }, h('i', { class: 'codicon codicon-loading codicon-modifier-spin' }));
   document.body.append(busy);
-  post({ type: 'sign', request: r });
+  post({ type: 'sign', request: { ...placement, ...values } });
 }
 
 // ---------- banners / toasts ----------
@@ -434,7 +442,11 @@ window.addEventListener('message', async (ev: MessageEvent<ToWebview>) => {
       if (m.purpose === 'signature') pendingSignatureImage(m.data);
       else interaction.startPlacement(m.data, m.mime, false);
       break;
+    case 'certificate':
+      setCertificate(m.path, m.name);
+      break;
     case 'signDone':
+      if (!m.ok && m.error && lastSign) openSignDialog(lastSign.placement, { ...lastSign.values, error: m.error });
       if (busy && !m.ok) {
         busy.remove();
         busy = null;
