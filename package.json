@@ -1,16 +1,200 @@
 {
-  "name": "rubrica",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+  "name": "inkseal",
+  "displayName": "%displayName%",
+  "description": "%description%",
+  "version": "0.1.0",
+  "publisher": "hsandmann",
+  "license": "MIT",
+  "icon": "media/icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/hsandmann/inkseal"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/hsandmann/inkseal/issues"
+  },
+  "homepage": "https://github.com/hsandmann/inkseal#readme",
+  "engines": {
+    "vscode": "^1.100.0"
+  },
+  "categories": [
+    "Other",
+    "Visualization"
+  ],
+  "keywords": [
+    "pdf",
+    "annotate",
+    "highlight",
+    "comment",
+    "review",
+    "sign",
+    "signature",
+    "digital signature",
+    "pades",
+    "icp-brasil",
+    "certificado digital",
+    "assinatura",
+    "pdf editor",
+    "pdf viewer"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "inkseal.pdfEditor",
+        "displayName": "Inkseal PDF",
+        "selector": [
+          {
+            "filenamePattern": "*.pdf"
+          }
+        ],
+        "priority": "default"
+      }
+    ],
+    "commands": [
+      {
+        "command": "inkseal.signWithCertificate",
+        "title": "%cmd.sign%",
+        "category": "Inkseal",
+        "icon": "$(workspace-trusted)"
+      },
+      {
+        "command": "inkseal.chooseCertificate",
+        "title": "%cmd.chooseCert%",
+        "category": "Inkseal"
+      },
+      {
+        "command": "inkseal.forgetPassword",
+        "title": "%cmd.forgetPassword%",
+        "category": "Inkseal"
+      },
+      {
+        "command": "inkseal.exportComments",
+        "title": "%cmd.exportComments%",
+        "category": "Inkseal",
+        "icon": "$(export)"
+      },
+      {
+        "command": "inkseal.openWithInkseal",
+        "title": "%cmd.open%",
+        "category": "Inkseal"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "inkseal.signWithCertificate",
+          "when": "activeCustomEditorId == inkseal.pdfEditor",
+          "group": "navigation@1"
+        },
+        {
+          "command": "inkseal.exportComments",
+          "when": "activeCustomEditorId == inkseal.pdfEditor",
+          "group": "navigation@2"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "inkseal.openWithInkseal",
+          "when": "resourceExtname == .pdf",
+          "group": "navigation"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "inkseal.signWithCertificate",
+          "when": "activeCustomEditorId == inkseal.pdfEditor"
+        },
+        {
+          "command": "inkseal.exportComments",
+          "when": "activeCustomEditorId == inkseal.pdfEditor"
+        },
+        {
+          "command": "inkseal.openWithInkseal",
+          "when": "false"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Inkseal",
+      "properties": {
+        "inkseal.author": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "%cfg.author%"
+        },
+        "inkseal.colors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "#FFD43B",
+            "#69DB7C",
+            "#74C0FC",
+            "#F783AC",
+            "#FF6B6B",
+            "#000000"
+          ],
+          "markdownDescription": "%cfg.colors%"
+        },
+        "inkseal.signature.certificatePath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "markdownDescription": "%cfg.certPath%"
+        },
+        "inkseal.signature.policy": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "icp-brasil-ad-rb",
+            "icp-brasil-ad-rt",
+            "none"
+          ],
+          "enumDescriptions": [
+            "%cfg.policy.auto%",
+            "%cfg.policy.rb%",
+            "%cfg.policy.rt%",
+            "%cfg.policy.none%"
+          ],
+          "default": "auto",
+          "markdownDescription": "%cfg.policy%"
+        },
+        "inkseal.signature.timestampUrl": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "%cfg.tsa%"
+        },
+        "inkseal.signature.reason": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "%cfg.reason%"
+        },
+        "inkseal.signature.location": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "%cfg.location%"
+        },
+        "inkseal.signature.rememberPassword": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "%cfg.remember%"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node esbuild.mjs",
+    "watch": "node esbuild.mjs --watch",
+    "typecheck": "tsc -p .",
+    "test": "node esbuild.mjs --tests && node test/out/core.test.js test/out && node test/out/sign.test.js",
+    "package": "node esbuild.mjs --production && vsce package",
+    "vscode:prepublish": "node esbuild.mjs --production"
+  },
   "dependencies": {
+    "@vscode/codicons": "^0.0.46-24",
     "node-forge": "^1.4.4",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^6.5.438"

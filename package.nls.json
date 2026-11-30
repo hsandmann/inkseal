@@ -1,0 +1,21 @@
+{
+  "displayName": "Inkseal — PDF Review & Digital Signatures",
+  "description": "Review, annotate and digitally sign PDFs in VS Code: highlights, threaded comments with review status, ink, shapes, text boxes, images, handwritten signatures and PAdES certificate signatures (PKCS#12 / ICP-Brasil A1).",
+  "cmd.sign": "Sign with Digital Certificate…",
+  "cmd.chooseCert": "Choose Certificate (.pfx/.p12)…",
+  "cmd.forgetPassword": "Forget Saved Certificate Password",
+  "cmd.exportComments": "Export Comments as Markdown",
+  "cmd.open": "Open with Inkseal",
+  "cfg.author": "Author name written into new comments and annotations. Defaults to the OS user name.",
+  "cfg.colors": "Color presets offered by the annotation tools (hex).",
+  "cfg.certPath": "Path to your PKCS#12 certificate (`.pfx` / `.p12`), e.g. an ICP-Brasil A1 certificate.",
+  "cfg.policy": "Signature policy embedded in PAdES signatures.",
+  "cfg.policy.auto": "ICP-Brasil AD-RB for ICP-Brasil certificates, plain PAdES otherwise.",
+  "cfg.policy.rb": "ICP-Brasil PA_PAdES_AD_RB v1.3 (basic reference).",
+  "cfg.policy.rt": "ICP-Brasil PA_PAdES_AD_RT v1.3 (time reference; requires an ICP-Brasil accredited timestamp server).",
+  "cfg.policy.none": "No signature policy (PAdES baseline).",
+  "cfg.tsa": "RFC 3161 timestamp server URL (optional), e.g. `http://timestamp.digicert.com`. Adds a trusted signing time (PAdES B-T).",
+  "cfg.reason": "Default signing reason.",
+  "cfg.location": "Default signing location.",
+  "cfg.remember": "Remember the certificate password in the operating system keychain (VS Code secret storage)."
+}

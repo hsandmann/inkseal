@@ -9,7 +9,7 @@ export async function requestTimestamp(url: string, sha256: Buffer): Promise<Buf
   const res = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/timestamp-query', Accept: 'application/timestamp-reply' },
-    body: req,
+    body: new Uint8Array(req),
     signal: AbortSignal.timeout(20000),
   });
   if (!res.ok) throw new Error(`Servidor de carimbo do tempo respondeu ${res.status}`);

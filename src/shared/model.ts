@@ -134,7 +134,9 @@ export type ToWebview =
   | { type: 'savedSignatures'; images: string[] }
   | { type: 'settings'; settings: WebviewSettings }
   | { type: 'startSignPlacement' }
-  | { type: 'toast'; text: string; kind?: 'info' | 'error' };
+  | { type: 'toast'; text: string; kind?: 'info' | 'error' }
+  | { type: 'imagePicked'; purpose: 'image' | 'signature'; data: string; mime: 'image/png' | 'image/jpeg' }
+  | { type: 'signDone'; ok: boolean };
 
 export type FromWebview =
   | { type: 'ready' }
@@ -157,6 +159,9 @@ export interface WebviewSettings {
   author: string;
   colors: string[];
   locale: 'pt' | 'en';
+  signReason: string;
+  signLocation: string;
+  readOnly: boolean;
 }
 
 export function newId(): string {

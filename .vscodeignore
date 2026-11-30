@@ -1,0 +1,10 @@
+**
+!dist/**
+!media/icon.png
+!package.json
+!package.nls.json
+!package.nls.pt-br.json
+!README.md
+!LICENSE
+!CHANGELOG.md
+dist/**/*.map

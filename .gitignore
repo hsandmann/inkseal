@@ -4,6 +4,7 @@ out/
 *.vsix
 .DS_Store
 test/out/
+dev/harness-data.js
 test/certs/*.key
 test/certs/*.csr
 test/certs/*.srl
