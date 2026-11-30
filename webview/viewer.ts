@@ -72,9 +72,20 @@ export class Viewer {
     }).observe(this.scroller);
   }
 
-  async open(data: Uint8Array): Promise<void> {
+  private opening: Promise<void> = Promise.resolve();
+
+  /** Opens a document; calls are serialized so a reload waits for the previous one to finish. */
+  open(data: Uint8Array): Promise<void> {
+    const run = this.opening.catch(() => {}).then(() => this.openNow(data));
+    this.opening = run;
+    return run;
+  }
+
+  private async openNow(data: Uint8Array): Promise<void> {
     await ensureWorker();
-    this.close();
+    // The worker port is shared: the previous document must be fully destroyed first, or pdf.js
+    // fails with "PDFWorker.create - the worker is being destroyed".
+    await this.close();
     const boot = window.INKSEAL_BOOT;
     this.loadingTask = pdfjs.getDocument({
       data: data.slice(),
@@ -91,7 +102,7 @@ export class Viewer {
     this.applyZoom(this.zoomMode, false);
   }
 
-  close() {
+  async close(): Promise<void> {
     for (const p of this.pages) {
       p.renderTask?.cancel();
       p.textLayer?.cancel();
@@ -100,9 +111,16 @@ export class Viewer {
     this.pages = [];
     this.visible.clear();
     this.pagesEl.textContent = '';
-    this.loadingTask?.destroy();
+    const task = this.loadingTask;
     this.loadingTask = null;
     this.pdf = null;
+    if (task) {
+      try {
+        await task.destroy();
+      } catch {
+        /* already gone */
+      }
+    }
   }
 
   private createPage(proxy: PDFPageProxy, index: number): PageView {
