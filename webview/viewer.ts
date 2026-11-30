@@ -30,14 +30,15 @@ export interface PageView {
   textReady: Promise<void> | null;
 }
 
-let workerPort: Worker | null = null;
-async function ensureWorker() {
-  if (workerPort) return;
-  const boot = window.INKSEAL_BOOT;
-  const src = await (await fetch(boot.workerUrl)).text();
-  const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
-  workerPort = new Worker(url, { type: 'module' });
-  pdfjs.GlobalWorkerOptions.workerPort = workerPort;
+// The worker script is fetched once and served from a blob URL (webview resources are cross-origin
+// for Worker). Each document gets its own Worker, terminated when the document closes, so a reload
+// never reuses a worker that pdf.js is still tearing down.
+let workerBlobUrl: Promise<string> | null = null;
+function workerUrl(): Promise<string> {
+  workerBlobUrl ??= fetch(window.INKSEAL_BOOT.workerUrl)
+    .then((r) => r.text())
+    .then((src) => URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+  return workerBlobUrl;
 }
 
 export type ZoomMode = number | 'fit-width' | 'fit-page';
@@ -56,6 +57,8 @@ export class Viewer {
   private visible = new Set<number>();
   private renderQueue = Promise.resolve();
   private loadingTask: pdfjs.PDFDocumentLoadingTask | null = null;
+  private pdfWorker: pdfjs.PDFWorker | null = null;
+  private webWorker: Worker | null = null;
   private lastPage = -1;
 
   constructor(parent: HTMLElement) {
@@ -82,10 +85,9 @@ export class Viewer {
   }
 
   private async openNow(data: Uint8Array): Promise<void> {
-    await ensureWorker();
-    // The worker port is shared: the previous document must be fully destroyed first, or pdf.js
-    // fails with "PDFWorker.create - the worker is being destroyed".
     await this.close();
+    this.webWorker = new Worker(await workerUrl(), { type: 'module' });
+    this.pdfWorker = new pdfjs.PDFWorker({ port: this.webWorker as any });
     const boot = window.INKSEAL_BOOT;
     this.loadingTask = pdfjs.getDocument({
       data: data.slice(),
@@ -95,6 +97,7 @@ export class Viewer {
       wasmUrl: boot.wasmUrl,
       useWorkerFetch: false,
       enableXfa: false,
+      worker: this.pdfWorker,
     });
     this.pdf = await this.loadingTask.promise;
     const proxies = await Promise.all(Array.from({ length: this.pdf.numPages }, (_, i) => this.pdf!.getPage(i + 1)));
@@ -114,6 +117,9 @@ export class Viewer {
     const task = this.loadingTask;
     this.loadingTask = null;
     this.pdf = null;
+    const pdfWorker = this.pdfWorker, webWorker = this.webWorker;
+    this.pdfWorker = null;
+    this.webWorker = null;
     if (task) {
       try {
         await task.destroy();
@@ -121,6 +127,12 @@ export class Viewer {
         /* already gone */
       }
     }
+    try {
+      pdfWorker?.destroy();
+    } catch {
+      /* ignore */
+    }
+    webWorker?.terminate();
   }
 
   private createPage(proxy: PDFPageProxy, index: number): PageView {

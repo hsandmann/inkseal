@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import * as os from 'os';
 import * as path from 'path';
+import * as fs from 'fs';
 import { randomBytes } from 'crypto';
 import type { Annotation, FromWebview, SignRequest, ToWebview, ViewState, WebviewSettings } from '../shared/model';
 import { InksealDocument } from './document';
@@ -377,11 +378,19 @@ export class InksealEditorProvider implements vscode.CustomEditorProvider<Inksea
 
   private html(webview: vscode.Webview): string {
     const dist = vscode.Uri.joinPath(this.ctx.extensionUri, 'dist');
+    // Version query so an updated install never gets stale webview files from VS Code's cache.
+    let v = '0';
+    try {
+      v = String(Math.round(fs.statSync(path.join(this.ctx.extensionUri.fsPath, 'dist', 'webview.js')).mtimeMs));
+    } catch {
+      /* ignore */
+    }
     const u = (...p: string[]) => webview.asWebviewUri(vscode.Uri.joinPath(dist, ...p)).toString();
+    const uv = (...p: string[]) => `${u(...p)}?v=${v}`;
     const nonce = randomBytes(16).toString('base64');
     const csp = webview.cspSource;
     const boot = {
-      workerUrl: u('pdfjs', 'pdf.worker.min.mjs'),
+      workerUrl: uv('pdfjs', 'pdf.worker.min.mjs'),
       cMapUrl: u('pdfjs', 'cmaps') + '/',
       standardFontDataUrl: u('pdfjs', 'standard_fonts') + '/',
       wasmUrl: u('pdfjs', 'wasm') + '/',
@@ -393,13 +402,13 @@ export class InksealEditorProvider implements vscode.CustomEditorProvider<Inksea
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${csp} blob: data:; style-src ${csp} 'unsafe-inline'; font-src ${csp} data:; script-src 'nonce-${nonce}' 'wasm-unsafe-eval'; worker-src blob: ${csp}; connect-src ${csp} blob: data:;">
-<link rel="stylesheet" href="${u('codicon.css')}">
+<link rel="stylesheet" href="${uv('codicon.css')}">
 <title>Inkseal</title>
 </head>
 <body>
 <div id="app"></div>
 <script nonce="${nonce}">window.INKSEAL_BOOT = ${JSON.stringify(boot)};</script>
-<script type="module" nonce="${nonce}" src="${u('webview.js')}"></script>
+<script type="module" nonce="${nonce}" src="${uv('webview.js')}"></script>
 </body>
 </html>`;
   }
