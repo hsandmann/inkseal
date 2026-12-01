@@ -203,7 +203,11 @@ export type ToWebview =
   | { type: 'certificate'; path: string; name: string }
   /** Answer to addFiles/pickPages (requestId 0: files sent from the Explorer, insert after the current page). */
   | { type: 'sourcesAdded'; requestId: number; sources: (PageSource & { pdf: Uint8Array })[]; errors: string[] }
-  | { type: 'find' };
+  | { type: 'find' }
+  /** Touch Bar button: markup the selected text, or restyle/comment/delete the selected annotation. */
+  | { type: 'quickAction'; action: QuickAction; color?: string };
+
+export type QuickAction = 'highlight' | 'underline' | 'strikeout' | 'squiggly' | 'comment' | 'color' | 'delete';
 
 export type FromWebview =
   | { type: 'ready' }
@@ -220,7 +224,9 @@ export type FromWebview =
   /** Files dropped on the editor; `refSize` is the page size images are fitted to. */
   | { type: 'addFiles'; requestId: number; files: { name: string; data: Uint8Array }[]; refSize: [number, number] }
   | { type: 'pickPages'; requestId: number; refSize: [number, number] }
-  | { type: 'setThumbnails'; visible: boolean };
+  | { type: 'setThumbnails'; visible: boolean }
+  /** What is selected, for the Touch Bar (context keys inkseal.textSelected / inkseal.annotationSelected). */
+  | { type: 'selectionState'; text: boolean; annotation: boolean };
 
 export interface ViewState {
   page: number;

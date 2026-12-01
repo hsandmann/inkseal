@@ -21,6 +21,7 @@ and other readers show exactly what you did.
 | 🔏 **Digital signature** | Sign with a PKCS#12 certificate (`.pfx`/`.p12`, such as an ICP-Brasil A1): PDF Advanced Electronic Signatures (PAdES), visible or invisible, with an optional trusted timestamp |
 | ✅ **Signature panel** | Lists every signature in the file and checks its integrity |
 | 🗂️ **Pages** | Thumbnail panel; drag to reorder, rotate and delete pages; drop PDFs or images (from Finder/Explorer) to merge them into the document, like macOS Preview |
+| ⌨️ **Touch Bar** | Select text and tap a highlight color, underline, strikeout or comment on the MacBook Pro Touch Bar, as in Preview; tap another color to recolor |
 | 🔎 **Find** | `Cmd/Ctrl+F` searches the whole document, ignoring case and accents, with every match highlighted |
 | ℹ️ **Document info** | Title, author, subject and keywords (editable), creator, producer, dates, PDF version, PDF/A, size, revisions, page sizes, encryption and permissions, form fields, attachments and fonts |
 | 🧾 **Safe saves** | Changes are appended as incremental updates: the original bytes stay untouched, so earlier signatures remain valid |

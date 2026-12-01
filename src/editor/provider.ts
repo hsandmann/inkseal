@@ -3,7 +3,7 @@ import * as os from 'os';
 import * as path from 'path';
 import * as fs from 'fs';
 import { randomBytes } from 'crypto';
-import type { Annotation, DocMetadata, FromWebview, PageSlot, SignRequest, ToWebview, ViewState, WebviewSettings } from '../shared/model';
+import type { Annotation, DocMetadata, FromWebview, PageSlot, QuickAction, SignRequest, ToWebview, ViewState, WebviewSettings } from '../shared/model';
 import { InksealDocument } from './document';
 import { CredentialStore } from './credentials';
 import { signPdf, resolvePolicy, PolicyChoice } from '../sign/signer';
@@ -28,6 +28,8 @@ interface PanelEntry {
   panel: vscode.WebviewPanel;
   ready: boolean;
   lastView?: ViewState;
+  /** What the webview has selected (drives the Touch Bar). */
+  sel?: { text: boolean; annotation: boolean };
 }
 
 export class InksealEditorProvider implements vscode.CustomEditorProvider<InksealDocument> {
@@ -93,10 +95,14 @@ export class InksealEditorProvider implements vscode.CustomEditorProvider<Inksea
 
     panel.onDidChangeViewState(() => {
       if (panel.active) this.active = entry;
+      this.applySelectionContext(panel.active ? entry.sel : undefined);
     });
     panel.onDidDispose(() => {
       this.panels.delete(entry);
-      if (this.active === entry) this.active = undefined;
+      if (this.active === entry) {
+        this.active = undefined;
+        this.applySelectionContext(undefined);
+      }
     });
     panel.webview.onDidReceiveMessage((m: FromWebview) => this.onMessage(entry, m));
   }
@@ -193,6 +199,10 @@ export class InksealEditorProvider implements vscode.CustomEditorProvider<Inksea
         await this.addSources(entry, m.requestId, files, m.refSize);
         break;
       }
+      case 'selectionState':
+        entry.sel = { text: m.text, annotation: m.annotation };
+        if (entry.panel.active) this.applySelectionContext(entry.sel);
+        break;
       case 'setThumbnails':
         await this.ctx.globalState.update('inkseal.thumbnails', m.visible);
         break;
@@ -266,6 +276,22 @@ export class InksealEditorProvider implements vscode.CustomEditorProvider<Inksea
     const files = await Promise.all(uris.map(async (u) => ({ name: path.basename(u.fsPath), data: await vscode.workspace.fs.readFile(u) })));
     e.panel.reveal(undefined, false);
     await this.addSources(e, 0, files, null);
+  }
+
+  private lastSel = '';
+  /** Context keys for the Touch Bar buttons (only changed when they differ, setContext is async). */
+  private applySelectionContext(sel: { text: boolean; annotation: boolean } | undefined) {
+    const text = !!sel?.text, annotation = !!sel?.annotation;
+    const key = `${text}/${annotation}`;
+    if (key === this.lastSel) return;
+    this.lastSel = key;
+    vscode.commands.executeCommand('setContext', 'inkseal.textSelected', text);
+    vscode.commands.executeCommand('setContext', 'inkseal.annotationSelected', annotation);
+  }
+
+  quickAction(action: QuickAction, color?: string) {
+    const e = this.activeEntry();
+    if (e) this.post(e, { type: 'quickAction', action, color });
   }
 
   find() {

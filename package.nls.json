@@ -21,5 +21,15 @@
   "cmd.testCert": "Test Certificate…",
   "cmd.showLog": "Show Log",
   "cmd.find": "Find in PDF",
-  "cmd.insertIntoActive": "Insert into Open PDF (Inkseal)"
+  "cmd.insertIntoActive": "Insert into Open PDF (Inkseal)",
+  "cmd.tb.color1": "Highlight Selection (Yellow)",
+  "cmd.tb.color2": "Highlight Selection (Green)",
+  "cmd.tb.color3": "Highlight Selection (Blue)",
+  "cmd.tb.color4": "Highlight Selection (Pink)",
+  "cmd.tb.color5": "Highlight Selection (Red)",
+  "cmd.tb.underline": "Underline Selection",
+  "cmd.tb.strikeout": "Strike Out Selection",
+  "cmd.tb.squiggly": "Squiggly Underline Selection",
+  "cmd.tb.comment": "Comment on Selection",
+  "cmd.tb.delete": "Delete Selected Annotation"
 }

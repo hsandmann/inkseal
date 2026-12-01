@@ -4,6 +4,9 @@ import { CredentialStore } from './editor/credentials';
 import { t } from './i18n';
 import { showLog } from './log';
 
+/** Colors of the Touch Bar swatches (media/touchbar/color1..5.png). */
+const TOUCHBAR_COLORS = ['#FFD43B', '#69DB7C', '#74C0FC', '#F783AC', '#FF6B6B'];
+
 export function activate(ctx: vscode.ExtensionContext) {
   const creds = new CredentialStore(ctx);
   const provider = new InksealEditorProvider(ctx, creds);
@@ -27,6 +30,9 @@ export function activate(ctx: vscode.ExtensionContext) {
       if (target) vscode.commands.executeCommand('vscode.openWith', target, InksealEditorProvider.viewType);
     }),
     vscode.commands.registerCommand('inkseal.find', () => provider.find()),
+    // Touch Bar (and command palette) actions on the selected text or annotation.
+    ...TOUCHBAR_COLORS.map((c, i) => vscode.commands.registerCommand(`inkseal.tb.color${i + 1}`, () => provider.quickAction('color', c))),
+    ...(['underline', 'strikeout', 'squiggly', 'comment', 'delete'] as const).map((a) => vscode.commands.registerCommand(`inkseal.tb.${a}`, () => provider.quickAction(a))),
     vscode.commands.registerCommand('inkseal.insertIntoActive', (uri?: vscode.Uri, uris?: vscode.Uri[]) => {
       const list = uris?.length ? uris : uri ? [uri] : [];
       if (list.length) provider.insertFiles(list);

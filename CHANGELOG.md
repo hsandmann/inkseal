@@ -8,6 +8,9 @@
   position, or on the page to insert after the current page; also **+** in the panel and
   *Insert into Open PDF* in the Explorer context menu. Page edits join undo/redo and are saved as an
   incremental update.
+- Touch Bar (MacBook Pro): with text selected it shows five highlight colors, underline, strikeout,
+  squiggly and comment, like Preview; with an annotation selected, the colors recolor it and the trash
+  deletes it. The same actions are in the command palette.
 - Find (`Cmd/Ctrl+F`): ignores case and accents, joins words hyphenated at line breaks, `Enter`/`Shift+Enter`
   or `Cmd/Ctrl+G` to move between matches.
 - Policy hash fix: validar.iti.gov.br no longer rejects IdAaEtsSigPolicyId.

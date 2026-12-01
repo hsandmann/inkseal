@@ -99,6 +99,96 @@
         "command": "inkseal.insertIntoActive",
         "title": "%cmd.insertIntoActive%",
         "category": "Inkseal"
+      },
+      {
+        "command": "inkseal.tb.color1",
+        "title": "%cmd.tb.color1%",
+        "category": "Inkseal",
+        "icon": {
+          "light": "media/touchbar/color1.png",
+          "dark": "media/touchbar/color1.png"
+        }
+      },
+      {
+        "command": "inkseal.tb.color2",
+        "title": "%cmd.tb.color2%",
+        "category": "Inkseal",
+        "icon": {
+          "light": "media/touchbar/color2.png",
+          "dark": "media/touchbar/color2.png"
+        }
+      },
+      {
+        "command": "inkseal.tb.color3",
+        "title": "%cmd.tb.color3%",
+        "category": "Inkseal",
+        "icon": {
+          "light": "media/touchbar/color3.png",
+          "dark": "media/touchbar/color3.png"
+        }
+      },
+      {
+        "command": "inkseal.tb.color4",
+        "title": "%cmd.tb.color4%",
+        "category": "Inkseal",
+        "icon": {
+          "light": "media/touchbar/color4.png",
+          "dark": "media/touchbar/color4.png"
+        }
+      },
+      {
+        "command": "inkseal.tb.color5",
+        "title": "%cmd.tb.color5%",
+        "category": "Inkseal",
+        "icon": {
+          "light": "media/touchbar/color5.png",
+          "dark": "media/touchbar/color5.png"
+        }
+      },
+      {
+        "command": "inkseal.tb.underline",
+        "title": "%cmd.tb.underline%",
+        "category": "Inkseal",
+        "icon": {
+          "light": "media/touchbar/underline.png",
+          "dark": "media/touchbar/underline.png"
+        }
+      },
+      {
+        "command": "inkseal.tb.strikeout",
+        "title": "%cmd.tb.strikeout%",
+        "category": "Inkseal",
+        "icon": {
+          "light": "media/touchbar/strikeout.png",
+          "dark": "media/touchbar/strikeout.png"
+        }
+      },
+      {
+        "command": "inkseal.tb.squiggly",
+        "title": "%cmd.tb.squiggly%",
+        "category": "Inkseal",
+        "icon": {
+          "light": "media/touchbar/squiggly.png",
+          "dark": "media/touchbar/squiggly.png"
+        }
+      },
+      {
+        "command": "inkseal.tb.comment",
+        "title": "%cmd.tb.comment%",
+        "category": "Inkseal",
+        "icon": {
+          "light": "media/touchbar/comment.png",
+          "dark": "media/touchbar/comment.png"
+        }
+      },
+      {
+        "command": "inkseal.tb.delete",
+        "title": "%cmd.tb.delete%",
+        "category": "Inkseal",
+        "icon": {
+          "light": "media/touchbar/delete.png",
+          "dark": "media/touchbar/delete.png"
+        }
       }
     ],
     "menus": {
@@ -146,6 +236,98 @@
         {
           "command": "inkseal.insertIntoActive",
           "when": "false"
+        },
+        {
+          "command": "inkseal.tb.color1",
+          "when": "activeCustomEditorId == 'inkseal.pdfEditor' && inkseal.textSelected"
+        },
+        {
+          "command": "inkseal.tb.color2",
+          "when": "false"
+        },
+        {
+          "command": "inkseal.tb.color3",
+          "when": "false"
+        },
+        {
+          "command": "inkseal.tb.color4",
+          "when": "false"
+        },
+        {
+          "command": "inkseal.tb.color5",
+          "when": "false"
+        },
+        {
+          "command": "inkseal.tb.underline",
+          "when": "activeCustomEditorId == 'inkseal.pdfEditor' && inkseal.textSelected"
+        },
+        {
+          "command": "inkseal.tb.strikeout",
+          "when": "activeCustomEditorId == 'inkseal.pdfEditor' && inkseal.textSelected"
+        },
+        {
+          "command": "inkseal.tb.squiggly",
+          "when": "activeCustomEditorId == 'inkseal.pdfEditor' && inkseal.textSelected"
+        },
+        {
+          "command": "inkseal.tb.comment",
+          "when": "activeCustomEditorId == 'inkseal.pdfEditor' && inkseal.textSelected"
+        },
+        {
+          "command": "inkseal.tb.delete",
+          "when": "false"
+        }
+      ],
+      "touchBar": [
+        {
+          "command": "inkseal.tb.color1",
+          "when": "activeCustomEditorId == 'inkseal.pdfEditor' && (inkseal.textSelected || inkseal.annotationSelected)",
+          "group": "1_colors@1"
+        },
+        {
+          "command": "inkseal.tb.color2",
+          "when": "activeCustomEditorId == 'inkseal.pdfEditor' && (inkseal.textSelected || inkseal.annotationSelected)",
+          "group": "1_colors@2"
+        },
+        {
+          "command": "inkseal.tb.color3",
+          "when": "activeCustomEditorId == 'inkseal.pdfEditor' && (inkseal.textSelected || inkseal.annotationSelected)",
+          "group": "1_colors@3"
+        },
+        {
+          "command": "inkseal.tb.color4",
+          "when": "activeCustomEditorId == 'inkseal.pdfEditor' && (inkseal.textSelected || inkseal.annotationSelected)",
+          "group": "1_colors@4"
+        },
+        {
+          "command": "inkseal.tb.color5",
+          "when": "activeCustomEditorId == 'inkseal.pdfEditor' && (inkseal.textSelected || inkseal.annotationSelected)",
+          "group": "1_colors@5"
+        },
+        {
+          "command": "inkseal.tb.underline",
+          "when": "activeCustomEditorId == 'inkseal.pdfEditor' && inkseal.textSelected",
+          "group": "2_markup@1"
+        },
+        {
+          "command": "inkseal.tb.strikeout",
+          "when": "activeCustomEditorId == 'inkseal.pdfEditor' && inkseal.textSelected",
+          "group": "2_markup@2"
+        },
+        {
+          "command": "inkseal.tb.squiggly",
+          "when": "activeCustomEditorId == 'inkseal.pdfEditor' && inkseal.textSelected",
+          "group": "2_markup@3"
+        },
+        {
+          "command": "inkseal.tb.comment",
+          "when": "activeCustomEditorId == 'inkseal.pdfEditor' && (inkseal.textSelected || inkseal.annotationSelected)",
+          "group": "3_comment"
+        },
+        {
+          "command": "inkseal.tb.delete",
+          "when": "activeCustomEditorId == 'inkseal.pdfEditor' && inkseal.annotationSelected && !inkseal.textSelected",
+          "group": "4_delete"
         }
       ]
     },

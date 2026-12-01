@@ -21,5 +21,15 @@
   "cmd.testCert": "Testar Certificado…",
   "cmd.showLog": "Mostrar Log",
   "cmd.find": "Localizar no PDF",
-  "cmd.insertIntoActive": "Inserir no PDF aberto (Inkseal)"
+  "cmd.insertIntoActive": "Inserir no PDF aberto (Inkseal)",
+  "cmd.tb.color1": "Destacar seleção (amarelo)",
+  "cmd.tb.color2": "Destacar seleção (verde)",
+  "cmd.tb.color3": "Destacar seleção (azul)",
+  "cmd.tb.color4": "Destacar seleção (rosa)",
+  "cmd.tb.color5": "Destacar seleção (vermelho)",
+  "cmd.tb.underline": "Sublinhar seleção",
+  "cmd.tb.strikeout": "Tachar seleção",
+  "cmd.tb.squiggly": "Sublinhado ondulado na seleção",
+  "cmd.tb.comment": "Comentar a seleção",
+  "cmd.tb.delete": "Excluir anotação selecionada"
 }

@@ -488,8 +488,25 @@ export class Interaction {
 
   private onMouseUpForText() {
     if (!MARKUP_TOOLS.includes(this.tool) || this.store.settings.readOnly) return;
+    this.markupSelection(this.tool);
+  }
+
+  /** Text selected on the pages (not in inputs or the panels). */
+  pageTextSelected(): boolean {
     const sel = window.getSelection();
-    if (!sel || sel.isCollapsed || sel.rangeCount === 0) return;
+    if (!sel || sel.isCollapsed || sel.rangeCount === 0) return false;
+    const node = sel.getRangeAt(0).commonAncestorContainer;
+    const el = node instanceof Element ? node : node.parentElement;
+    return !!el?.closest('.pages');
+  }
+
+  /**
+   * Turns the current text selection into a markup annotation (Touch Bar, shortcuts, markup tools).
+   * Returns the new annotations' ids.
+   */
+  markupSelection(tool: Tool, color?: string): string[] {
+    if (!MARKUP_TOOLS.includes(tool) || this.store.settings.readOnly || !this.pageTextSelected()) return [];
+    const sel = window.getSelection()!;
     const byPage = new Map<number, { rects: DOMRect[]; page: PageView }>();
     for (let i = 0; i < sel.rangeCount; i++) {
       for (const r of Array.from(sel.getRangeAt(i).getClientRects())) {
@@ -504,7 +521,7 @@ export class Interaction {
     }
     const text = sel.toString();
     sel.removeAllRanges();
-    if (!byPage.size) return;
+    if (!byPage.size) return [];
     const anns: Annotation[] = [];
     for (const { rects, page } of byPage.values()) {
       const lines = mergeLineRects(rects);
@@ -515,11 +532,14 @@ export class Interaction {
         const vp = page.viewport;
         quads.push(...vp.convertToPdfPoint(L, T), ...vp.convertToPdfPoint(R, T), ...vp.convertToPdfPoint(L, B), ...vp.convertToPdfPoint(R, B));
       }
-      const ann = { ...this.newBase(page.index, this.tool), type: this.tool, rect: [0, 0, 0, 0], quads, quote: text.trim().slice(0, 500) } as MarkupAnn;
+      const base = this.newBase(page.index, tool);
+      if (color) base.color = hexToRgb(color);
+      const ann = { ...base, type: tool, rect: [0, 0, 0, 0], quads, quote: text.trim().slice(0, 500) } as MarkupAnn;
       ann.rect = computeRect(ann);
       anns.push(ann);
     }
     this.store.commit([...this.store.annotations, ...anns], 'Add markup');
+    return anns.map((a) => a.id);
   }
 
   // ---- free text editing ----

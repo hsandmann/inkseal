@@ -1,5 +1,5 @@
 import styles from './styles.css';
-import type { Annotation, ToWebview, ViewState, SignatureInfo, MarkupAnn, PageSlot } from '../src/shared/model';
+import type { Annotation, ToWebview, ViewState, SignatureInfo, MarkupAnn, PageSlot, QuickAction } from '../src/shared/model';
 import { store, post } from './store';
 import { Viewer, ZoomMode } from './viewer';
 import { renderAnnotation, renderHighlightFill, renderSelection, renderTempRect, rgbToHex } from './render';
@@ -131,6 +131,50 @@ viewer.onPagesChanged = () => {
   search.refresh();
   updatePageInput();
 };
+
+// ---------- Touch Bar ----------
+
+// The host turns this into context keys that show the Touch Bar buttons, like Preview does.
+let lastSel = '';
+let selTimer = 0;
+function reportSelection() {
+  clearTimeout(selTimer);
+  selTimer = window.setTimeout(() => {
+    const ro = store.settings.readOnly;
+    const text = !ro && interaction.pageTextSelected();
+    const annotation = !ro && !!store.selectedId;
+    const key = `${text}/${annotation}`;
+    if (key === lastSel) return;
+    lastSel = key;
+    post({ type: 'selectionState', text, annotation });
+  }, 60);
+}
+document.addEventListener('selectionchange', reportSelection);
+store.onSelection(reportSelection);
+
+function quickAction(action: QuickAction, color?: string) {
+  if (store.settings.readOnly) return;
+  if (interaction.pageTextSelected()) {
+    if (action === 'delete') return;
+    const tool: Tool = action === 'color' || action === 'highlight' || action === 'comment' ? 'highlight' : action;
+    const [id] = interaction.markupSelection(tool, color);
+    if (!id) return;
+    // Selected afterwards, so another color tap recolors it and the trash button deletes it.
+    store.select(id);
+    if (action === 'comment') {
+      setSidebar(true);
+      sidebar.focusComment(id);
+    }
+    return;
+  }
+  const id = store.selectedId;
+  if (!id) return;
+  if (action === 'color' && color) interaction.applyStyleToSelection({ color });
+  else if (action === 'comment') {
+    setSidebar(true);
+    sidebar.focusComment(id);
+  } else if (action === 'delete') store.remove(id);
+}
 
 // ---------- page operations ----------
 
@@ -617,6 +661,9 @@ window.addEventListener('message', async (ev: MessageEvent<ToWebview>) => {
       break;
     case 'find':
       search.open();
+      break;
+    case 'quickAction':
+      quickAction(m.action, m.color);
       break;
     case 'sourcesAdded': {
       const at = pendingInserts.get(m.requestId) ?? currentPage + 1;

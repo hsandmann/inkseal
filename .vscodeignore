@@ -1,6 +1,7 @@
 **
 !dist/**
 !media/icon.png
+!media/touchbar/**
 !package.json
 !package.nls.json
 !package.nls.pt-br.json
