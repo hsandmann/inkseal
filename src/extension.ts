@@ -5,7 +5,9 @@ import { t } from './i18n';
 import { showLog } from './log';
 
 /** Colors of the Touch Bar swatches (media/touchbar/color1..5.png). */
-const TOUCHBAR_COLORS = ['#FFD43B', '#69DB7C', '#74C0FC', '#F783AC', '#FF6B6B'];
+// Same choices as Preview's Highlight menu: yellow, green, blue, pink, purple, then red underline and strikethrough.
+const TOUCHBAR_COLORS = ['#FFD60A', '#32D74B', '#64D2FF', '#FF6FAE', '#BF5AF2'];
+const TOUCHBAR_RED = '#FF453A';
 
 export function activate(ctx: vscode.ExtensionContext) {
   const creds = new CredentialStore(ctx);
@@ -32,7 +34,8 @@ export function activate(ctx: vscode.ExtensionContext) {
     vscode.commands.registerCommand('inkseal.find', () => provider.find()),
     // Touch Bar (and command palette) actions on the selected text or annotation.
     ...TOUCHBAR_COLORS.map((c, i) => vscode.commands.registerCommand(`inkseal.tb.color${i + 1}`, () => provider.quickAction('color', c))),
-    ...(['underline', 'strikeout', 'squiggly', 'comment', 'delete'] as const).map((a) => vscode.commands.registerCommand(`inkseal.tb.${a}`, () => provider.quickAction(a))),
+    ...(['underline', 'strikeout'] as const).map((a) => vscode.commands.registerCommand(`inkseal.tb.${a}`, () => provider.quickAction(a, TOUCHBAR_RED))),
+    ...(['squiggly', 'comment', 'delete'] as const).map((a) => vscode.commands.registerCommand(`inkseal.tb.${a}`, () => provider.quickAction(a))),
     vscode.commands.registerCommand('inkseal.insertIntoActive', (uri?: vscode.Uri, uris?: vscode.Uri[]) => {
       const list = uris?.length ? uris : uri ? [uri] : [];
       if (list.length) provider.insertFiles(list);

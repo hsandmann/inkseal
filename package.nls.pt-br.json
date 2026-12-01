@@ -26,11 +26,11 @@
   "cmd.tb.color2": "Destacar seleção (verde)",
   "cmd.tb.color3": "Destacar seleção (azul)",
   "cmd.tb.color4": "Destacar seleção (rosa)",
-  "cmd.tb.color5": "Destacar seleção (vermelho)",
+  "cmd.tb.color5": "Destacar seleção (roxo)",
   "cmd.tb.underline": "Sublinhar seleção",
   "cmd.tb.strikeout": "Tachar seleção",
   "cmd.tb.squiggly": "Sublinhado ondulado na seleção",
-  "cmd.tb.comment": "Comentar a seleção",
+  "cmd.tb.comment": "Adicionar nota à seleção",
   "cmd.tb.delete": "Excluir anotação selecionada",
   "cfg.selectionToolbar": "Mostrar uma barra flutuante (cores de destaque, sublinhado, tachado, comentário, copiar) junto ao texto selecionado."
 }

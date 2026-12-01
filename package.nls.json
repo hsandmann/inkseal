@@ -26,11 +26,11 @@
   "cmd.tb.color2": "Highlight Selection (Green)",
   "cmd.tb.color3": "Highlight Selection (Blue)",
   "cmd.tb.color4": "Highlight Selection (Pink)",
-  "cmd.tb.color5": "Highlight Selection (Red)",
+  "cmd.tb.color5": "Highlight Selection (Purple)",
   "cmd.tb.underline": "Underline Selection",
   "cmd.tb.strikeout": "Strike Out Selection",
   "cmd.tb.squiggly": "Squiggly Underline Selection",
-  "cmd.tb.comment": "Comment on Selection",
+  "cmd.tb.comment": "Add Note to Selection",
   "cmd.tb.delete": "Delete Selected Annotation",
   "cfg.selectionToolbar": "Show a floating toolbar (highlight colors, underline, strikeout, comment, copy) next to selected text."
 }
