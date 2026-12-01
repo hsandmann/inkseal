@@ -108,10 +108,40 @@ export interface SignatureInfo {
   error?: string;
 }
 
+export interface DocMetadata {
+  title: string;
+  author: string;
+  subject: string;
+  keywords: string;
+}
+
+export interface PdfProperties {
+  metadata: DocMetadata;
+  creator: string;
+  producer: string;
+  created: string | null;
+  modified: string | null;
+  pdfVersion: string;
+  fileSize: number;
+  /** Number of saved revisions (1 + incremental updates). */
+  revisions: number;
+  linearized: boolean;
+  pageCount: number;
+  pageSizes: { w: number; h: number; count: number; name: string | null }[];
+  encrypted: boolean;
+  permissions: { print: boolean; modify: boolean; copy: boolean; annotate: boolean; fillForms: boolean; highQualityPrint: boolean } | null;
+  formFields: number;
+  attachments: string[];
+  fonts: { name: string; type: string; embedded: boolean }[];
+  tagged: boolean;
+  pdfa: string | null;
+}
+
 export interface DocInfo {
   pageCount: number;
   encrypted: boolean;
   signatures: SignatureInfo[];
+  properties?: PdfProperties;
 }
 
 // ---- messages ----
@@ -129,7 +159,8 @@ export interface SignRequest {
 }
 
 export type ToWebview =
-  | { type: 'load'; pdf: Uint8Array; annotations: Annotation[]; info: DocInfo; settings: WebviewSettings; restoreView?: ViewState }
+  | { type: 'load'; pdf: Uint8Array; annotations: Annotation[]; metadata: DocMetadata; info: DocInfo; settings: WebviewSettings; restoreView?: ViewState }
+  | { type: 'info'; info: DocInfo }
   | { type: 'undo' }
   | { type: 'redo' }
   | { type: 'getModel'; requestId: number }
@@ -144,7 +175,7 @@ export type ToWebview =
 export type FromWebview =
   | { type: 'ready' }
   | { type: 'edit'; label: string }
-  | { type: 'model'; requestId: number; annotations: Annotation[]; view: ViewState }
+  | { type: 'model'; requestId: number; annotations: Annotation[]; metadata: DocMetadata; view: ViewState }
   | { type: 'pickImage'; purpose: 'image' | 'signature' }
   | { type: 'saveSignatureImage'; image: string }
   | { type: 'deleteSignatureImage'; index: number }

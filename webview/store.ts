@@ -1,4 +1,4 @@
-import type { Annotation, FromWebview, WebviewSettings } from '../src/shared/model';
+import type { Annotation, DocMetadata, FromWebview, WebviewSettings } from '../src/shared/model';
 
 declare function acquireVsCodeApi(): { postMessage(m: unknown): void; getState(): any; setState(s: any): void };
 const api = typeof acquireVsCodeApi === 'function' ? acquireVsCodeApi() : { postMessage: (m: unknown) => console.log('post', m), getState: () => null, setState: () => {} };
@@ -12,8 +12,9 @@ type Listener = () => void;
 /** Annotation model with an undo history kept in sync with VS Code's edit stack. */
 export class Store {
   annotations: Annotation[] = [];
-  private undoStack: Annotation[][] = [];
-  private redoStack: Annotation[][] = [];
+  metadata: DocMetadata = { title: '', author: '', subject: '', keywords: '' };
+  private undoStack: { annotations: Annotation[]; metadata: DocMetadata }[] = [];
+  private redoStack: { annotations: Annotation[]; metadata: DocMetadata }[] = [];
   selectedId: string | null = null;
   /** Temporary replacements while dragging (not in history). */
   preview = new Map<string, Annotation>();
@@ -33,8 +34,9 @@ export class Store {
     for (const l of this.listeners) l();
   }
 
-  load(anns: Annotation[]) {
+  load(anns: Annotation[], metadata?: DocMetadata) {
     this.annotations = anns;
+    if (metadata) this.metadata = metadata;
     this.undoStack = [];
     this.redoStack = [];
     this.preview.clear();
@@ -60,9 +62,10 @@ export class Store {
     this.emit();
   }
 
-  commit(next: Annotation[], label: string) {
+  commit(next: Annotation[], label: string, metadata: DocMetadata = this.metadata) {
     if (this.settings.readOnly) return;
-    this.undoStack.push(this.annotations);
+    this.undoStack.push({ annotations: this.annotations, metadata: this.metadata });
+    this.metadata = metadata;
     this.redoStack = [];
     this.annotations = next;
     this.preview.clear();
@@ -89,21 +92,27 @@ export class Store {
     this.commit(this.annotations.filter((a) => a.id !== id), label);
   }
 
+  setMetadata(metadata: DocMetadata, label = 'Edit document properties') {
+    this.commit(this.annotations, label, metadata);
+  }
+
   undo() {
     const prev = this.undoStack.pop();
     if (!prev) return;
-    this.redoStack.push(this.annotations);
-    this.annotations = prev;
+    this.redoStack.push({ annotations: this.annotations, metadata: this.metadata });
+    this.annotations = prev.annotations;
+    this.metadata = prev.metadata;
     this.preview.clear();
-    if (this.selectedId && !prev.some((a) => a.id === this.selectedId)) this.select(null);
+    if (this.selectedId && !prev.annotations.some((a) => a.id === this.selectedId)) this.select(null);
     this.emit();
   }
 
   redo() {
     const next = this.redoStack.pop();
     if (!next) return;
-    this.undoStack.push(this.annotations);
-    this.annotations = next;
+    this.undoStack.push({ annotations: this.annotations, metadata: this.metadata });
+    this.annotations = next.annotations;
+    this.metadata = next.metadata;
     this.preview.clear();
     this.emit();
   }

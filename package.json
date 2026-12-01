@@ -199,7 +199,7 @@
     "build": "node esbuild.mjs",
     "watch": "node esbuild.mjs --watch",
     "typecheck": "tsc -p .",
-    "test": "node esbuild.mjs --tests && node test/out/core.test.js test/out && node test/out/sign.test.js && node test/out/pfx.test.js",
+    "test": "node esbuild.mjs --tests && node test/out/core.test.js test/out && node test/out/sign.test.js && node test/out/pfx.test.js && node test/out/info.test.js",
     "package": "node esbuild.mjs --production && vsce package",
     "vscode:prepublish": "node esbuild.mjs --production"
   },

@@ -1,7 +1,7 @@
 // Writes the annotation model back into the PDF as an incremental update. Unchanged annotations are
 // left untouched, changed ones are rewritten under the same object number, deleted ones leave /Annots.
 import { PDFArray, PDFDict, PDFDocument, PDFImage, PDFName, PDFRef } from 'pdf-lib';
-import type { Annotation, Reply, StatusChange } from '../shared/model';
+import type { Annotation, DocMetadata, Reply, StatusChange } from '../shared/model';
 import { buildAppearance, FontCache, AppearanceContext } from './appearance';
 import { ChangeTracker, writeIncremental } from './incremental';
 import { ManagedEntry, snapshotOf, snapshotReply } from './importer';
@@ -34,10 +34,12 @@ export async function saveAnnotations(
   original: Uint8Array,
   managed: Map<string, ManagedEntry>,
   annotations: Annotation[],
+  meta?: { current: DocMetadata; original: DocMetadata },
 ): Promise<SaveResult> {
   const doc = await PDFDocument.load(original, { updateMetadata: false });
   const ctx = doc.context;
   const tracker = new ChangeTracker(doc, original);
+  if (meta) writeMetadata(doc, tracker, meta.current, meta.original);
   const pages = doc.getPages();
   const byId = new Map(annotations.map((a) => [a.id, a]));
 
@@ -165,6 +167,31 @@ export async function saveAnnotations(
 
   if (!tracker.hasChanges) return { bytes: original, changed: false };
   return { bytes: writeIncremental(original, tracker).bytes, changed: true };
+}
+
+const META_KEYS: [keyof DocMetadata, string][] = [['title', 'Title'], ['author', 'Author'], ['subject', 'Subject'], ['keywords', 'Keywords']];
+
+/** Updates the Info dictionary when title/author/subject/keywords changed. */
+function writeMetadata(doc: PDFDocument, tracker: ChangeTracker, cur: DocMetadata, orig: DocMetadata) {
+  if (META_KEYS.every(([k]) => (cur[k] ?? '') === (orig[k] ?? ''))) return;
+  const ctx = doc.context;
+  let infoRef = ctx.trailerInfo.Info;
+  let info = infoRef instanceof PDFRef ? ctx.lookup(infoRef) : infoRef;
+  if (info instanceof PDFDict && infoRef instanceof PDFRef) {
+    tracker.touch(infoRef);
+  } else {
+    info = info instanceof PDFDict ? info : (ctx.obj({}) as PDFDict);
+    infoRef = ctx.register(info as PDFDict);
+    ctx.trailerInfo.Info = infoRef;
+  }
+  const dict = info as PDFDict;
+  for (const [k, key] of META_KEYS) {
+    if ((cur[k] ?? '') === (orig[k] ?? '')) continue;
+    const v = (cur[k] ?? '').trim();
+    if (v) dict.set(PDFName.of(key), pdfText(v));
+    else dict.delete(PDFName.of(key));
+  }
+  dict.set(PDFName.of('ModDate'), pdfText(pdfDate()));
 }
 
 function common(ann: Annotation, pageRef: PDFRef): Record<string, any> {

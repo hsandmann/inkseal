@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Info tab: document properties, with editable title, author, subject and keywords saved as an incremental update.
+- Certificate and password inside the sign dialog; openssl fallback for PKCS#12 files node-forge cannot read.
+- Fixes: PDFs failing to open in VS Code ("t.slice is not a function"), reload after signing, stale webview cache.
+
 ## 0.1.0
 
 - First release: PDF viewer with highlights, underline, strikeout, squiggly, notes, threaded replies,

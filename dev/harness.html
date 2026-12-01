@@ -14,7 +14,7 @@ window.acquireVsCodeApi = () => ({
     window.harnessLog.push(m); console.log('[host<-]', m.type, JSON.stringify(m).slice(0, 200));
     if (m.type === 'ready') {
       const bin = atob(HARNESS.pdf); const pdf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) pdf[i] = bin.charCodeAt(i);
-      send({ type: 'load', pdf, annotations: HARNESS.annotations, info: HARNESS.info, settings: { author: 'Humberto', colors: [], locale: 'pt', signReason: '', signLocation: '', readOnly: false } });
+      send({ type: 'load', pdf, annotations: HARNESS.annotations, metadata: HARNESS.metadata, info: HARNESS.info, settings: { author: 'Humberto', colors: [], locale: 'pt', signReason: '', signLocation: '', readOnly: false } });
       send({ type: 'savedSignatures', images: [] });
     }
     if (m.type === 'getCertificate' || m.type === 'chooseCertificate') send({ type: 'certificate', path: '/Users/x/certificado-a1.pfx', name: 'certificado-a1.pfx' });

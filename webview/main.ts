@@ -256,6 +256,7 @@ function renderToolbar() {
     pageTotal,
     h('button', { class: 'tool-btn', title: t('nextPage'), html: '<i class="codicon codicon-chevron-down"></i>', onclick: () => viewer.scrollToPage(Math.min(viewer.pages.length - 1, currentPage + 1)) }),
     h('span', { class: 'sep' }),
+    h('button', { class: `tool-btn ${sidebarOpen && sidebar.currentTab === 'info' ? 'active' : ''}`, title: t('docInfo'), html: '<i class="codicon codicon-info"></i>', onclick: () => { const showing = sidebarOpen && sidebar.currentTab === 'info'; if (showing) setSidebar(false); else { sidebar.setTab('info'); setSidebar(true); } } }),
     h('button', { class: `tool-btn ${sidebarOpen ? 'active' : ''}`, title: t('sidebar'), html: '<i class="codicon codicon-layout-sidebar-right"></i>', onclick: () => setSidebar(!sidebarOpen) }),
     store.settings.readOnly ? null : h('button', { class: 'sign-btn', title: t('certSign'), onclick: () => beginCertificateSigning() }, h('span', { class: 'btn-icon', html: icons.seal }), h('span', { class: 'label' }, t('certSign').split(' ')[0])),
   );
@@ -386,8 +387,9 @@ window.addEventListener('message', async (ev: MessageEvent<ToWebview>) => {
       store.settings = m.settings;
       const prev: ViewState | null = m.restoreView ?? store.viewState();
       interaction.cancelModes();
-      store.load(m.annotations);
+      store.load(m.annotations, m.metadata);
       sidebar.setSignatures(m.info.signatures);
+      sidebar.setProperties(m.info.properties ?? null);
       updateBanner(m.info);
       loading.hidden = false;
       try {
@@ -422,7 +424,7 @@ window.addEventListener('message', async (ev: MessageEvent<ToWebview>) => {
     case 'getModel': {
       interaction.finishEditing();
       (document.activeElement as HTMLElement | null)?.blur?.();
-      post({ type: 'model', requestId: m.requestId, annotations: store.annotations, view: viewState() });
+      post({ type: 'model', requestId: m.requestId, annotations: store.annotations, metadata: store.metadata, view: viewState() });
       break;
     }
     case 'savedSignatures':
@@ -441,6 +443,10 @@ window.addEventListener('message', async (ev: MessageEvent<ToWebview>) => {
     case 'imagePicked':
       if (m.purpose === 'signature') pendingSignatureImage(m.data);
       else interaction.startPlacement(m.data, m.mime, false);
+      break;
+    case 'info':
+      sidebar.setSignatures(m.info.signatures);
+      sidebar.setProperties(m.info.properties ?? null);
       break;
     case 'certificate':
       setCertificate(m.path, m.name);

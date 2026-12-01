@@ -3,7 +3,7 @@ import * as os from 'os';
 import * as path from 'path';
 import * as fs from 'fs';
 import { randomBytes } from 'crypto';
-import type { Annotation, FromWebview, SignRequest, ToWebview, ViewState, WebviewSettings } from '../shared/model';
+import type { Annotation, DocMetadata, FromWebview, SignRequest, ToWebview, ViewState, WebviewSettings } from '../shared/model';
 import { InksealDocument } from './document';
 import { CredentialStore } from './credentials';
 import { signPdf, resolvePolicy, PolicyChoice } from '../sign/signer';
@@ -28,7 +28,7 @@ export class InksealEditorProvider implements vscode.CustomEditorProvider<Inksea
   private panels = new Set<PanelEntry>();
   private active: PanelEntry | undefined;
   private requestSeq = 1;
-  private pending = new Map<number, (v: { annotations: Annotation[]; view: ViewState }) => void>();
+  private pending = new Map<number, (v: { annotations: Annotation[]; metadata: DocMetadata; view: ViewState }) => void>();
   private watchers = new Map<string, vscode.FileSystemWatcher>();
   private selfWrites = new Map<string, number>();
 
@@ -120,6 +120,7 @@ export class InksealEditorProvider implements vscode.CustomEditorProvider<Inksea
       // (what fs reads return) would be JSON-serialized instead. Send a plain copy.
       pdf: new Uint8Array(doc.state.display),
       annotations: doc.backupAnnotations ?? doc.state.annotations,
+      metadata: doc.backupMetadata ?? doc.state.metadata,
       info: doc.state.info,
       settings: this.settings(doc),
       restoreView: entry.lastView,
@@ -159,7 +160,7 @@ export class InksealEditorProvider implements vscode.CustomEditorProvider<Inksea
         entry.lastView = m.view;
         const resolve = this.pending.get(m.requestId);
         this.pending.delete(m.requestId);
-        resolve?.({ annotations: m.annotations, view: m.view });
+        resolve?.({ annotations: m.annotations, metadata: m.metadata, view: m.view });
         break;
       }
       case 'pickImage': {
@@ -205,7 +206,7 @@ export class InksealEditorProvider implements vscode.CustomEditorProvider<Inksea
     }
   }
 
-  private requestModel(entry: PanelEntry): Promise<{ annotations: Annotation[]; view: ViewState }> {
+  private requestModel(entry: PanelEntry): Promise<{ annotations: Annotation[]; metadata: DocMetadata; view: ViewState }> {
     const requestId = this.requestSeq++;
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
@@ -226,10 +227,11 @@ export class InksealEditorProvider implements vscode.CustomEditorProvider<Inksea
     return undefined;
   }
 
-  private async currentModel(doc: InksealDocument): Promise<Annotation[]> {
+  private async currentModel(doc: InksealDocument): Promise<{ annotations: Annotation[]; metadata: DocMetadata | undefined }> {
     const e = this.entryFor(doc);
-    if (!e || !e.ready) return doc.backupAnnotations ?? doc.state.annotations;
-    return (await this.requestModel(e)).annotations;
+    if (!e || !e.ready) return { annotations: doc.backupAnnotations ?? doc.state.annotations, metadata: doc.backupMetadata ?? undefined };
+    const m = await this.requestModel(e);
+    return { annotations: m.annotations, metadata: m.metadata };
   }
 
   // ---- save / revert / backup ----
@@ -237,17 +239,24 @@ export class InksealEditorProvider implements vscode.CustomEditorProvider<Inksea
   async saveCustomDocument(doc: InksealDocument): Promise<void> {
     try {
       this.markSelfWrite(doc);
-      await doc.saveModel(await this.currentModel(doc));
+      const m = await this.currentModel(doc);
+      await doc.saveModel(m.annotations, m.metadata);
       this.markSelfWrite(doc);
-      for (const e of this.panels) if (e.doc === doc && e.ready) this.post(e, { type: 'settings', settings: this.settings(doc) });
+      for (const e of this.panels) {
+        if (e.doc !== doc || !e.ready) continue;
+        this.post(e, { type: 'settings', settings: this.settings(doc) });
+        this.post(e, { type: 'info', info: doc.state.info });
+      }
     } catch (e: any) {
+      log(`save failed: ${e?.stack ?? e}`);
       vscode.window.showErrorMessage(t('saveFailed', e?.message ?? String(e)));
       throw e;
     }
   }
 
   async saveCustomDocumentAs(doc: InksealDocument, destination: vscode.Uri): Promise<void> {
-    await doc.saveModel(await this.currentModel(doc), destination);
+    const m = await this.currentModel(doc);
+    await doc.saveModel(m.annotations, m.metadata, destination);
   }
 
   async revertCustomDocument(doc: InksealDocument): Promise<void> {
@@ -256,7 +265,8 @@ export class InksealEditorProvider implements vscode.CustomEditorProvider<Inksea
   }
 
   async backupCustomDocument(doc: InksealDocument, context: vscode.CustomDocumentBackupContext): Promise<vscode.CustomDocumentBackup> {
-    return doc.backup(context.destination, await this.currentModel(doc));
+    const m = await this.currentModel(doc);
+    return doc.backup(context.destination, m.annotations, m.metadata);
   }
 
   // ---- commands ----

@@ -1,4 +1,4 @@
-import type { Annotation, ReviewState, SignatureInfo } from '../src/shared/model';
+import type { Annotation, DocMetadata, PdfProperties, ReviewState, SignatureInfo } from '../src/shared/model';
 import { newId } from '../src/shared/model';
 import { Store } from './store';
 import { css } from './render';
@@ -51,7 +51,9 @@ export interface SidebarHooks {
 
 export class Sidebar {
   readonly el: HTMLElement;
-  private tab: 'comments' | 'signatures' = 'comments';
+  private tab: 'comments' | 'signatures' | 'info' = 'comments';
+  private infoEl: HTMLElement;
+  properties: PdfProperties | null = null;
   private listEl: HTMLElement;
   private sigEl: HTMLElement;
   private filterText = '';
@@ -72,9 +74,13 @@ export class Sidebar {
     this.filterBar.append(search, status);
     this.listEl = h('div', { class: 'list' });
     this.sigEl = h('div', { class: 'list sig-list' });
-    this.el.append(this.tabsEl, this.filterBar, this.listEl, this.sigEl);
+    this.infoEl = h('div', { class: 'list info-list' });
+    this.el.append(this.tabsEl, this.filterBar, this.listEl, this.sigEl, this.infoEl);
     this.renderTabs();
-    store.on(() => this.renderList());
+    store.on(() => {
+      this.renderList();
+      if (this.tab === 'info') this.renderInfo();
+    });
   }
 
   private renderTabs() {
@@ -82,16 +88,113 @@ export class Sidebar {
     this.tabsEl.replaceChildren(
       h('button', { class: `tab ${this.tab === 'comments' ? 'active' : ''}`, role: 'tab', onclick: () => this.setTab('comments') }, `${t('comments')}`, h('span', { class: 'badge' }, String(count))),
       h('button', { class: `tab ${this.tab === 'signatures' ? 'active' : ''}`, role: 'tab', onclick: () => this.setTab('signatures') }, `${t('signatures')}`, h('span', { class: `badge ${this.signatures.some((s) => !s.intact) ? 'bad' : ''}` }, String(this.signatures.length))),
+      h('button', { class: `tab ${this.tab === 'info' ? 'active' : ''}`, role: 'tab', onclick: () => this.setTab('info') }, t('info')),
     );
     this.listEl.hidden = this.tab !== 'comments';
     this.filterBar.hidden = this.tab !== 'comments';
     this.sigEl.hidden = this.tab !== 'signatures';
+    this.infoEl.hidden = this.tab !== 'info';
   }
 
-  setTab(tab: 'comments' | 'signatures') {
+  get currentTab() {
+    return this.tab;
+  }
+
+  setTab(tab: 'comments' | 'signatures' | 'info') {
     this.tab = tab;
     this.renderTabs();
     if (tab === 'signatures') this.renderSignatures();
+    if (tab === 'info') this.renderInfo();
+  }
+
+  setProperties(p: PdfProperties | null) {
+    this.properties = p;
+    if (this.tab === 'info') this.renderInfo();
+  }
+
+  renderInfo() {
+    const p = this.properties;
+    const ro = this.store.settings.readOnly;
+    const loc = lang === 'pt' ? 'pt-BR' : 'en';
+    const active = document.activeElement as HTMLInputElement | null;
+    const activeKey = this.infoEl.contains(active) ? active?.dataset.key : undefined;
+    const sel = activeKey && active ? [active.selectionStart, active.selectionEnd] : null;
+    const scroll = this.infoEl.scrollTop;
+    this.infoEl.replaceChildren();
+
+    const row = (label: string, value: Node | string | null | undefined) =>
+      value === null || value === undefined || value === '' ? null : h('div', { class: 'info-row' }, h('div', { class: 'info-k' }, label), h('div', { class: 'info-v' }, value));
+    const section = (title: string, ...rows: (HTMLElement | null)[]) => {
+      const kids = rows.filter((r): r is HTMLElement => !!r);
+      return kids.length ? h('section', { class: 'info-sec' }, h('div', { class: 'info-title' }, title), ...kids) : null;
+    };
+    const yes = (b: boolean) => (b ? t('yes') : t('no'));
+    const date = (iso: string | null) => (iso ? new Date(iso).toLocaleString(loc) : null);
+
+    // Editable properties
+    const meta = this.store.metadata;
+    const field = (key: keyof DocMetadata, label: string, multiline = false) => {
+      const input = (multiline ? h('textarea', { rows: 2 }) : h('input', { type: 'text' })) as HTMLInputElement;
+      input.className = 'text-input info-input';
+      input.value = meta[key] ?? '';
+      input.dataset.key = `meta:${key}`;
+      input.disabled = ro;
+      input.placeholder = '—';
+      input.addEventListener('change', () => {
+        if (input.value === (this.store.metadata[key] ?? '')) return;
+        this.store.setMetadata({ ...this.store.metadata, [key]: input.value });
+      });
+      return h('label', { class: 'info-field' }, h('span', { class: 'info-k' }, label), input);
+    };
+    this.infoEl.append(h('section', { class: 'info-sec' },
+      h('div', { class: 'info-title' }, t('docProperties')),
+      field('title', t('title')),
+      field('author', t('author')),
+      field('subject', t('subject'), true),
+      field('keywords', t('keywords')),
+      ro ? null : h('div', { class: 'hint small' }, t('propsHint'))));
+
+    if (p) {
+      const sizes = p.pageSizes.slice(0, 3).map((s) => {
+        const mm = (v: number) => Math.round((v / 72) * 25.4);
+        const orient = s.w > s.h ? t('landscape') : t('portrait');
+        return h('div', {}, `${s.name ? s.name + ' · ' : ''}${mm(s.w)} × ${mm(s.h)} mm · ${orient}${p.pageSizes.length > 1 ? ` · ${s.count} ${t('pagesLower')}` : ''}`);
+      });
+      if (p.pageSizes.length > 3) sizes.push(h('div', { class: 'meta' }, `+${p.pageSizes.length - 3} ${t('otherSizes')}`));
+      const perms = p.permissions;
+      const permRow = (label: string, ok: boolean) => h('div', { class: `perm ${ok ? 'ok' : 'bad'}` }, h('i', { class: `codicon ${ok ? 'codicon-check' : 'codicon-close'}` }), ' ', label);
+      const fonts = p.fonts.slice(0, 40).map((f) => h('div', { class: 'font-row-info' }, h('span', {}, f.name), h('span', { class: `meta ${f.embedded ? '' : 'warn'}` }, `${f.type}${f.embedded ? '' : ' · ' + t('notEmbedded')}`)));
+      if (p.fonts.length > 40) fonts.push(h('div', { class: 'meta' }, `+${p.fonts.length - 40}`));
+      for (const sec of [
+        section(t('document'),
+          row(t('creator'), p.creator),
+          row(t('producer'), p.producer),
+          row(t('created'), date(p.created)),
+          row(t('modified'), date(p.modified))),
+        section(t('file'),
+          row(t('fileSize'), formatBytes(p.fileSize, loc)),
+          row(t('pdfVersion'), p.pdfVersion + (p.pdfa ? ` · ${p.pdfa}` : '')),
+          row(t('revisions'), String(p.revisions)),
+          row(t('linearized'), yes(p.linearized)),
+          row(t('tagged'), yes(p.tagged))),
+        section(t('pages'),
+          row(t('pageCount'), String(p.pageCount)),
+          row(t('pageSize'), h('div', {}, ...sizes))),
+        section(t('security'),
+          row(t('encrypted'), yes(p.encrypted)),
+          perms ? h('div', { class: 'perms' }, permRow(t('permPrint'), perms.print), permRow(t('permCopy'), perms.copy), permRow(t('permModify'), perms.modify), permRow(t('permAnnotate'), perms.annotate), permRow(t('permForms'), perms.fillForms)) : null),
+        section(t('content'),
+          row(t('formFields'), String(p.formFields)),
+          row(t('attachments'), p.attachments.length ? h('div', {}, ...p.attachments.map((a) => h('div', {}, a))) : t('none')),
+          p.fonts.length ? h('div', { class: 'info-row block' }, h('div', { class: 'info-k' }, `${t('fonts')} (${p.fonts.length})`), h('div', { class: 'info-v' }, ...fonts)) : null),
+      ]) if (sec) this.infoEl.append(sec);
+    }
+    this.infoEl.scrollTop = scroll;
+    if (activeKey) {
+      const again = this.infoEl.querySelector<HTMLInputElement>(`[data-key="${CSS.escape(activeKey)}"]`);
+      again?.focus();
+      if (again && sel) again.setSelectionRange(sel[0], sel[1]);
+    }
   }
 
   setSignatures(s: SignatureInfo[]) {
@@ -294,6 +397,17 @@ export class Sidebar {
       this.sigEl.append(h('button', { class: 'primary-btn', onclick: () => this.hooks.signDocument() }, h('span', { class: 'btn-icon', html: icons.seal }), t('signDocument')));
     }
   }
+}
+
+function formatBytes(n: number, loc: string): string {
+  const units = ['B', 'KB', 'MB', 'GB'];
+  let i = 0;
+  let v = n;
+  while (v >= 1024 && i < units.length - 1) {
+    v /= 1024;
+    i++;
+  }
+  return `${v.toLocaleString(loc, { maximumFractionDigits: i ? 1 : 0 })} ${units[i]} (${n.toLocaleString(loc)} bytes)`;
 }
 
 function autoGrow(ta: HTMLTextAreaElement) {

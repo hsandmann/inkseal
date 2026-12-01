@@ -1,8 +1,8 @@
 import * as vscode from 'vscode';
 import { PDFDocument } from 'pdf-lib';
-import type { Annotation } from '../shared/model';
+import type { Annotation, DocMetadata } from '../shared/model';
 import { importAnnotations, snapshotOf, snapshotReply } from '../pdf/importer';
-import { analyze, LoadedState } from '../pdf/analyze';
+import { analyze, LoadedState, safeProperties } from '../pdf/analyze';
 import { saveAnnotations } from '../pdf/writer';
 import { listSignatures } from '../sign/verify';
 
@@ -11,6 +11,7 @@ export class InksealDocument implements vscode.CustomDocument {
   readonly onDidDispose = this._onDidDispose.event;
   /** Model restored from a hot-exit backup, sent instead of the file's annotations. */
   backupAnnotations: Annotation[] | null = null;
+  backupMetadata: DocMetadata | null = null;
   dirty = false;
 
   private constructor(
@@ -24,7 +25,9 @@ export class InksealDocument implements vscode.CustomDocument {
     if (backupId) {
       try {
         const raw = await vscode.workspace.fs.readFile(vscode.Uri.parse(backupId));
-        doc.backupAnnotations = JSON.parse(Buffer.from(raw).toString('utf8')).annotations;
+        const b = JSON.parse(Buffer.from(raw).toString('utf8'));
+        doc.backupAnnotations = b.annotations;
+        doc.backupMetadata = b.metadata ?? null;
         doc.dirty = true;
       } catch {
         /* ignore broken backups */
@@ -41,6 +44,7 @@ export class InksealDocument implements vscode.CustomDocument {
     const bytes = await vscode.workspace.fs.readFile(this.uri);
     this.state = await analyze(bytes);
     this.backupAnnotations = null;
+    this.backupMetadata = null;
     this.dirty = false;
   }
 
@@ -52,9 +56,10 @@ export class InksealDocument implements vscode.CustomDocument {
   }
 
   /** Writes the model to `target`. When saving in place, refreshes the managed index. */
-  async saveModel(model: Annotation[], target: vscode.Uri = this.uri): Promise<void> {
+  async saveModel(model: Annotation[], metadata: DocMetadata | undefined, target: vscode.Uri = this.uri): Promise<void> {
     if (this.readOnly) return;
-    const { bytes, changed } = await saveAnnotations(this.state.bytes, this.state.managed, model);
+    const meta = metadata ? { current: metadata, original: this.state.metadata } : undefined;
+    const { bytes, changed } = await saveAnnotations(this.state.bytes, this.state.managed, model, meta);
     if (!changed && target.toString() === this.uri.toString()) {
       this.dirty = false;
       return;
@@ -84,13 +89,21 @@ export class InksealDocument implements vscode.CustomDocument {
     } catch {
       /* keep */
     }
-    this.state = { ...this.state, bytes, managed: imp.managed, info: { ...this.state.info, signatures } };
+    const properties = safeProperties(doc, bytes, false) ?? this.state.info.properties;
+    this.state = {
+      ...this.state,
+      bytes,
+      managed: imp.managed,
+      metadata: metadata ?? this.state.metadata,
+      info: { ...this.state.info, signatures, properties },
+    };
     this.dirty = false;
     this.backupAnnotations = null;
+    this.backupMetadata = null;
   }
 
-  async backup(destination: vscode.Uri, model: Annotation[]): Promise<vscode.CustomDocumentBackup> {
-    await vscode.workspace.fs.writeFile(destination, Buffer.from(JSON.stringify({ annotations: model })));
+  async backup(destination: vscode.Uri, model: Annotation[], metadata?: DocMetadata): Promise<vscode.CustomDocumentBackup> {
+    await vscode.workspace.fs.writeFile(destination, Buffer.from(JSON.stringify({ annotations: model, metadata })));
     return {
       id: destination.toString(),
       delete: async () => {

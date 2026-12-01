@@ -20,6 +20,7 @@ and other readers show exactly what you did.
 | ✍️ **Handwritten signature** | Draw it, type it in a script font or upload a photo (with white-background removal); keep your favorite signatures for later |
 | 🔏 **Digital signature** | Sign with a PKCS#12 certificate (`.pfx`/`.p12`, such as an ICP-Brasil A1): PDF Advanced Electronic Signatures (PAdES), visible or invisible, with an optional trusted timestamp |
 | ✅ **Signature panel** | Lists every signature in the file and checks its integrity |
+| ℹ️ **Document info** | Title, author, subject and keywords (editable), creator, producer, dates, PDF version, PDF/A, size, revisions, page sizes, encryption and permissions, form fields, attachments and fonts |
 | 🧾 **Safe saves** | Changes are appended as incremental updates: the original bytes stay untouched, so earlier signatures remain valid |
 
 Undo/redo, hot exit and *Save As* work through VS Code itself. The interface follows your color
