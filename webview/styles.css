@@ -332,3 +332,14 @@ textarea.info-input { margin-top: 0; min-height: 28px; }
   .thumbs { position: absolute; left: 0; top: 0; bottom: 0; z-index: 8; box-shadow: 4px 0 16px var(--shadow); }
   .find-input { width: 130px; }
 }
+
+/* ---------- floating selection toolbar ---------- */
+.sel-bar {
+  position: absolute; z-index: 25; display: flex; align-items: center; gap: 2px; padding: 4px 6px;
+  background: var(--widget); border: 1px solid var(--vscode-editorWidget-border, var(--border)); border-radius: 8px;
+  box-shadow: 0 4px 14px var(--shadow); user-select: none; animation: sel-bar-in 0.12s ease-out;
+}
+.sel-bar .swatch { width: 18px; height: 18px; }
+.sel-bar .swatch:hover { transform: scale(1.15); }
+.sel-bar .sep { height: 16px; margin: 0 3px; }
+@keyframes sel-bar-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }

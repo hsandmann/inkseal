@@ -396,6 +396,11 @@
           "type": "boolean",
           "default": false,
           "markdownDescription": "%cfg.remember%"
+        },
+        "inkseal.selectionToolbar": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.selectionToolbar%"
         }
       }
     },

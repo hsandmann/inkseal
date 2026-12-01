@@ -17,7 +17,7 @@ window.acquireVsCodeApi = () => ({
     if (m.type === 'ready') {
       const bin = atob(HARNESS.pdf); const pdf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) pdf[i] = bin.charCodeAt(i);
       const pages = Array.from({ length: HARNESS.info.pageCount }, (_, index) => ({ src: '', index, rotate: 0 }));
-      send({ type: 'load', pdf, annotations: HARNESS.annotations, metadata: HARNESS.metadata, pages, sources: [], info: HARNESS.info, settings: { author: 'Humberto', colors: [], locale: 'pt', signReason: '', signLocation: '', readOnly: false, thumbnails: true } });
+      send({ type: 'load', pdf, annotations: HARNESS.annotations, metadata: HARNESS.metadata, pages, sources: [], info: HARNESS.info, settings: { author: 'Humberto', colors: [], locale: 'pt', signReason: '', signLocation: '', readOnly: false, thumbnails: true, selectionToolbar: true } });
       send({ type: 'savedSignatures', images: [] });
     }
     if (m.type === 'addFiles' || m.type === 'pickPages') {

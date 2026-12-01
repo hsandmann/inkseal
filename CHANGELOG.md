@@ -11,6 +11,8 @@
 - Touch Bar (MacBook Pro): with text selected it shows five highlight colors, underline, strikeout,
   squiggly and comment, like Preview; with an annotation selected, the colors recolor it and the trash
   deletes it. The same actions are in the command palette.
+- Floating toolbar next to selected text: highlight colors, underline, strikeout, squiggly, comment
+  and copy (`inkseal.selectionToolbar` turns it off; `Esc` closes it).
 - Find (`Cmd/Ctrl+F`): ignores case and accents, joins words hyphenated at line breaks, `Enter`/`Shift+Enter`
   or `Cmd/Ctrl+G` to move between matches.
 - Policy hash fix: validar.iti.gov.br no longer rejects IdAaEtsSigPolicyId.

@@ -243,6 +243,8 @@ export interface WebviewSettings {
   readOnly: boolean;
   /** Thumbnail panel visible (remembered across documents). */
   thumbnails: boolean;
+  /** Floating toolbar next to selected text. */
+  selectionToolbar: boolean;
 }
 
 export function newId(): string {

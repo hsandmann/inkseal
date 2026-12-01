@@ -31,5 +31,6 @@
   "cmd.tb.strikeout": "Strike Out Selection",
   "cmd.tb.squiggly": "Squiggly Underline Selection",
   "cmd.tb.comment": "Comment on Selection",
-  "cmd.tb.delete": "Delete Selected Annotation"
+  "cmd.tb.delete": "Delete Selected Annotation",
+  "cfg.selectionToolbar": "Show a floating toolbar (highlight colors, underline, strikeout, comment, copy) next to selected text."
 }

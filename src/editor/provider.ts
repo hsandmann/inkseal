@@ -123,6 +123,7 @@ export class InksealEditorProvider implements vscode.CustomEditorProvider<Inksea
       signLocation: cfg.get<string>('signature.location') ?? '',
       readOnly: doc.readOnly,
       thumbnails: this.ctx.globalState.get<boolean>('inkseal.thumbnails', true),
+      selectionToolbar: cfg.get<boolean>('selectionToolbar', true),
     };
   }
 

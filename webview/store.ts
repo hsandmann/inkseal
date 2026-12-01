@@ -22,7 +22,7 @@ export class Store {
   selectedId: string | null = null;
   /** Temporary replacements while dragging (not in history). */
   preview = new Map<string, Annotation>();
-  settings: WebviewSettings = { author: '', colors: [], locale: 'pt', signReason: '', signLocation: '', readOnly: false, thumbnails: true };
+  settings: WebviewSettings = { author: '', colors: [], locale: 'pt', signReason: '', signLocation: '', readOnly: false, thumbnails: true, selectionToolbar: true };
   savedSignatures: string[] = [];
   private listeners = new Set<Listener>();
   private selListeners = new Set<Listener>();

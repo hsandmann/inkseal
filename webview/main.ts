@@ -10,6 +10,7 @@ import { icons } from './icons';
 import { setLocale, t, Key } from './i18n';
 import { Thumbs } from './thumbs';
 import { Search } from './search';
+import { SelectionBar } from './selbar';
 
 const styleEl = document.createElement('style');
 styleEl.textContent = styles;
@@ -151,6 +152,11 @@ function reportSelection() {
 }
 document.addEventListener('selectionchange', reportSelection);
 store.onSelection(reportSelection);
+
+const selBar = new SelectionBar(viewerWrap, viewer, store, {
+  canShow: () => interaction.pageTextSelected() && !MARKUP_TOOLS.includes(interaction.tool),
+  run: (action, color) => quickAction(action, color),
+});
 
 function quickAction(action: QuickAction, color?: string) {
   if (store.settings.readOnly) return;

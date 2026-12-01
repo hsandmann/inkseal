@@ -1,4 +1,6 @@
 const pt = {
+  selectionTools: 'Ferramentas da seleção',
+  copy: 'Copiar',
   pagesPanel: 'Páginas',
   thumbnails: 'Mostrar/ocultar miniaturas',
   insertPages: 'Inserir páginas de PDF ou imagem…',
@@ -171,6 +173,8 @@ const pt = {
 };
 
 const en: typeof pt = {
+  selectionTools: 'Selection tools',
+  copy: 'Copy',
   pagesPanel: 'Pages',
   thumbnails: 'Toggle thumbnails',
   insertPages: 'Insert pages from PDF or image…',

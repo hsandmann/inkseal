@@ -31,5 +31,6 @@
   "cmd.tb.strikeout": "Tachar seleção",
   "cmd.tb.squiggly": "Sublinhado ondulado na seleção",
   "cmd.tb.comment": "Comentar a seleção",
-  "cmd.tb.delete": "Excluir anotação selecionada"
+  "cmd.tb.delete": "Excluir anotação selecionada",
+  "cfg.selectionToolbar": "Mostrar uma barra flutuante (cores de destaque, sublinhado, tachado, comentário, copiar) junto ao texto selecionado."
 }
