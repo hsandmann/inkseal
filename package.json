@@ -2,7 +2,7 @@
   "name": "inkseal",
   "displayName": "%displayName%",
   "description": "%description%",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "publisher": "hsandmann",
   "license": "MIT",
   "icon": "media/icon.png",
@@ -426,7 +426,7 @@
     "build": "node esbuild.mjs",
     "watch": "node esbuild.mjs --watch",
     "typecheck": "tsc -p .",
-    "test": "node esbuild.mjs --tests && node test/out/core.test.js test/out && node test/out/sign.test.js && node test/out/pfx.test.js && node test/out/info.test.js && node test/out/pages.test.js",
+    "test": "node esbuild.mjs --tests && node test/out/core.test.js test/out && CLASSIC=1 node test/out/core.test.js test/out/classic && node test/out/sign.test.js && node test/out/pfx.test.js && node test/out/info.test.js && node test/out/pages.test.js",
     "package": "node esbuild.mjs --production && vsce package",
     "vscode:prepublish": "node esbuild.mjs --production"
   },

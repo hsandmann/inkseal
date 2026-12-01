@@ -1,11 +1,12 @@
 import { PDFDocument, StandardFonts } from 'pdf-lib';
-import { writeFileSync } from 'fs';
+import { mkdirSync, writeFileSync } from 'fs';
 import { importAnnotations, displayCopy } from '../src/pdf/importer';
 import { saveAnnotations } from '../src/pdf/writer';
 import type { Annotation } from '../src/shared/model';
 import { computeRect } from '../src/shared/geometry';
 
 const out = process.argv[2] || 'test/out';
+mkdirSync(out, { recursive: true });
 function assert(c: any, m: string) { if (!c) { console.error('FAIL', m); process.exit(1); } else console.log('ok', m); }
 
 // 1x1 red PNG
