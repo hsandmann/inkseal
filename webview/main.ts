@@ -36,7 +36,7 @@ viewerWrap.append(dropOverlay);
 const loading = h('div', { class: 'loading' }, h('i', { class: 'codicon codicon-loading codicon-modifier-spin' }), ' ', t('loading'));
 viewerWrap.append(loading);
 
-let sidebarOpen = true;
+let sidebarOpen = false;
 let thumbsOpen = true;
 let currentPage = 0;
 let pendingSignatureImage: (data: string) => void = () => {};
@@ -48,6 +48,7 @@ const sidebar = new Sidebar(store, {
   },
   signDocument: () => beginCertificateSigning(),
 });
+sidebar.el.hidden = true;
 main.append(sidebar.el);
 
 const thumbs = new Thumbs(viewer, store, {

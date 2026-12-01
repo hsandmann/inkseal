@@ -83,7 +83,15 @@ async function open(cdp, query) {
     }
     throw new Error('viewer did not load');
   });
+  await showSidebar(cdp);
   await sleep(600);
+}
+
+/** The right panel starts closed; the store screenshots show it open. */
+async function showSidebar(cdp) {
+  await cdp.eval(() => {
+    if (document.querySelector('.sidebar')?.hidden) document.querySelector('.codicon-layout-sidebar-right')?.closest('button')?.click();
+  });
 }
 
 // ---- page helpers (run in the browser) ----
@@ -159,6 +167,7 @@ async function waitLoad(cdp) {
       await new Promise((r) => setTimeout(r, 100));
     }
   });
+  await showSidebar(cdp);
   await sleep(700);
 }
 
