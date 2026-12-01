@@ -1,0 +1,31 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what you got instead. Screenshots help.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open a PDF …
+        2. Select …
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Inkseal, VS Code (or Cursor, VSCodium …) and operating system
+      placeholder: Inkseal 0.1.0 · VS Code 1.106 · macOS 15
+    validations:
+      required: true
+  - type: textarea
+    id: pdf
+    attributes:
+      label: About the PDF
+      description: Where the file came from (scanner, Word, LaTeX, a signing service …). Attach it only if it has nothing private.

@@ -39,31 +39,68 @@ Commons Attribution*) e creditado no README. Os nomes são fictícios.
 
 ## 2. Publicar
 
-Estes passos envolvem contas, termos de uso e tokens, então ficam com você.
+Estes passos envolvem contas, termos de uso e tokens, então ficam com você. Desde 1º de dezembro de 2026
+o Azure DevOps não aceita mais tokens de acesso pessoal globais (PAT, *Personal Access Token*), que eram
+o caminho do `vsce login`. Por isso a primeira versão vai para a loja da Microsoft por upload do arquivo
+`.vsix` e as seguintes saem pelo GitHub Actions com publicação confiável (*Trusted Publishing*), sem
+token guardado em lugar nenhum.
 
-### Visual Studio Marketplace
+Antes de tudo, gere o pacote: `npm run package` cria `inkseal-0.1.0.vsix` na raiz do repositório.
 
-1. Com sua conta Microsoft, crie uma organização em [dev.azure.com](https://dev.azure.com) e gere um
-   token de acesso pessoal (PAT, *Personal Access Token*) com *Organization: All accessible
-   organizations* e escopo *Marketplace › Manage*.
-2. Em [marketplace.visualstudio.com/manage](https://marketplace.visualstudio.com/manage), crie o
-   publisher com o ID `hsandmann`, igual ao campo `publisher` do `package.json`.
-3. No repositório, rode `npx vsce login hsandmann` (cole o token) e depois `npx vsce publish`. Outra opção
-   é enviar o arquivo `inkseal-0.1.0.vsix` pela página de gerenciamento.
+### Visual Studio Marketplace (Microsoft)
 
-### Open VSX
+1. Entre em [marketplace.visualstudio.com/manage](https://marketplace.visualstudio.com/manage) com sua
+   conta Microsoft e clique em **Create publisher**.
+   - **ID:** `hsandmann` (igual ao campo `publisher` do `package.json`; não pode ser trocado depois)
+   - **Name:** o nome exibido na loja, por exemplo `Humberto Sandmann`
+   - Os demais campos são opcionais (site, e-mail de contato, logotipo).
+2. Na página do publisher, clique em **+ New extension › Visual Studio Code** e envie o
+   `inkseal-0.1.0.vsix`. A loja verifica o pacote em alguns minutos e a página fica pública em
+   `marketplace.visualstudio.com/items?itemName=hsandmann.inkseal`.
+3. Ainda na página do publisher, abra **Trusted Publishing**, expanda **Create** e preencha:
+   - **Policy name:** `GitHub release`
+   - **Repository owner:** `hsandmann`
+   - **Repository:** `inkseal`
+   - **Workflow:** `publish.yml`
+   - **Environment:** deixe vazio
 
-1. Entre em [open-vsx.org](https://open-vsx.org) com a conta do GitHub. No perfil, vincule uma conta da
-   Eclipse Foundation e assine o *Publisher Agreement*.
-2. Gere um token em *Settings › Access Tokens*.
-3. Rode `npx ovsx create-namespace hsandmann -p <token>` e depois
-   `npx ovsx publish inkseal-0.1.0.vsix -p <token>`.
-4. Peça a verificação do namespace abrindo uma issue em
-   [EclipseFdn/open-vsx.org](https://github.com/EclipseFdn/open-vsx.org/issues). O selo de verificado
-   aumenta a confiança de quem instala pelo Cursor, VSCodium, Gitpod e outros editores que usam o Open VSX.
+### Open VSX (Eclipse Foundation)
 
-Depois da primeira publicação, posso montar um fluxo no GitHub Actions que publica nas duas lojas a cada
-tag de versão.
+1. Crie uma conta em [accounts.eclipse.org](https://accounts.eclipse.org/user/register) e preencha o
+   campo **GitHub Username** com `hsandmann`.
+2. Entre em [open-vsx.org](https://open-vsx.org) com o GitHub. Em **Settings › Profile**, clique em
+   **Log in with Eclipse**, depois em **Show Publisher Agreement**, leia até o fim e clique em **Agree**.
+3. Em **Settings › Access Tokens**, clique em **Generate New Token**, dê uma descrição (por exemplo
+   `primeira publicação`) e copie o token, que só aparece uma vez.
+4. No repositório, rode:
+
+   ```bash
+   npx ovsx create-namespace hsandmann -p <token>
+   npx ovsx publish inkseal-0.1.0.vsix -p <token>
+   ```
+
+5. Abra uma issue em [EclipseFdn/open-vsx.org](https://github.com/EclipseFdn/open-vsx.org/issues/new/choose)
+   pedindo a posse do namespace `hsandmann` e citando o repositório `github.com/hsandmann/inkseal`. Quem
+   cria o namespace entra só como colaborador. Com a posse, a extensão ganha o selo de verificada, que pesa para quem
+   instala pelo Cursor, VSCodium, Windsurf, Gitpod e outros editores que usam o Open VSX.
+6. Depois da posse concedida, em **Settings › Trusted Publishers**, escolha o namespace `hsandmann`, o
+   provedor **GitHub Actions** e preencha **Organization or User name** `hsandmann`, **Repository name**
+   `inkseal`, **Workflow filename** `publish.yml` e **Environment name** vazio. Em seguida apague o
+   token em **Access Tokens**, que não será mais necessário.
+
+### Próximas versões
+
+O fluxo `.github/workflows/publish.yml` publica nas duas lojas quando uma tag de versão chega ao
+GitHub. Ele confere se a tag bate com o `package.json`, roda os testes, gera o pacote e o envia às duas
+lojas com o mesmo arquivo.
+
+```bash
+# atualize o CHANGELOG.md e depois:
+npm version patch          # 0.1.0 → 0.1.1, cria o commit e a tag v0.1.1 (minor para 0.2.0)
+git push --follow-tags
+```
+
+O andamento aparece na aba **Actions** do repositório e o `.vsix` publicado fica anexado à execução.
 
 ## 3. Textos de divulgação
 
@@ -134,9 +171,8 @@ tag de versão.
 
 - **Primeiras avaliações:** peça a colegas e alunos que usarem a extensão uma avaliação sincera nas
   lojas. As primeiras notas pesam muito na ordem da busca.
-- **Repositório:** suba `media/marketplace/social.png` como *social preview* (Settings › General),
-  adicione os tópicos `vscode-extension`, `pdf`, `pdf-annotation`, `digital-signature`, `pades` e
-  `icp-brasil`, ligue as Discussions e crie modelos de issue para bugs e ideias.
+- **Repositório:** as Discussions estão ligadas e há modelos de issue para bugs e ideias. Divulgue o
+  link das Discussions para perguntas, que contam a favor na página da loja.
 - **Listas e comunidades:** abra um pull request na lista
   [awesome-vscode](https://github.com/viatsko/awesome-vscode) e divulgue em comunidades de pesquisa,
   jurídicas e de contabilidade, onde PDF assinado é rotina.

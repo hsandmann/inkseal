@@ -1,0 +1,39 @@
+# Publishes a release to the VS Code Marketplace and Open VSX with trusted publishing (OIDC):
+# no stored tokens. Runs when a version tag such as v0.2.0 is pushed. Both stores must have a
+# trusted publishing policy for this repository and this file (see docs/launch.md).
+name: Publish
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Check that the tag matches package.json
+        if: github.ref_type == 'tag'
+        run: |
+          version=$(node -p "require('./package.json').version")
+          test "v$version" = "$GITHUB_REF_NAME" || { echo "Tag $GITHUB_REF_NAME does not match version $version"; exit 1; }
+      - run: npm test
+      - run: npm run package -- --out inkseal.vsix
+      - name: VS Code Marketplace
+        run: npx vsce publish --oidc --packagePath inkseal.vsix
+      - name: Open VSX
+        run: npx ovsx publish inkseal.vsix --trusted-publishing
+      - uses: actions/upload-artifact@v4
+        with:
+          name: inkseal-vsix
+          path: inkseal.vsix

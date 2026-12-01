@@ -14,6 +14,7 @@
     "url": "https://github.com/hsandmann/inkseal/issues"
   },
   "homepage": "https://github.com/hsandmann/inkseal#readme",
+  "qna": "https://github.com/hsandmann/inkseal/discussions",
   "engines": {
     "vscode": "^1.100.0"
   },
@@ -441,6 +442,7 @@
     "@types/vscode": "^1.100.0",
     "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.28.2",
+    "ovsx": "^1.4.0",
     "typescript": "^7.0.2"
   },
   "galleryBanner": {
