@@ -3,6 +3,8 @@ import { PDFDocument } from 'pdf-lib';
 import { loadPfx, WrongPasswordError } from '../src/sign/pfx';
 import { signPdf } from '../src/sign/signer';
 import { listSignatures } from '../src/sign/verify';
+import { ICP_BRASIL_POLICIES } from '../src/sign/cms';
+import { parse } from '../src/sign/der';
 import { importAnnotations } from '../src/pdf/importer';
 import { saveAnnotations } from '../src/pdf/writer';
 
@@ -11,6 +13,14 @@ const out = 'test/out';
 const PNG = readFileSync('test/certs/sig.png').toString('base64');
 
 async function main() {
+  // Policy hashes must equal each policy file's own signPolicyHash field.
+  for (const [k, f] of [['AD-RB', 'PA_PAdES_AD_RB_v1_3.der'], ['AD-RT', 'PA_PAdES_AD_RT_v1_3.der']] as const) {
+    const kids = parse(readFileSync(`test/fixtures/${f}`)).children();
+    const policyOid = kids[1].child(0).oid();
+    const embedded = Buffer.from(kids[2].content);
+    const pol = ICP_BRASIL_POLICIES[k];
+    assert(policyOid === pol.oid && embedded.equals(pol.hash), `${k}: OID and hash match the policy file's signPolicyHash`);
+  }
   for (const f of ['modern.pfx', 'legacy.pfx']) {
     const c = loadPfx(readFileSync(`test/certs/${f}`), 'senha123');
     assert(c.name === 'FULANO DE TAL' && c.cpf === '12345678909' && c.icpBrasil && c.chain.length === 2, `${f}: loads name/CPF/chain`);
