@@ -1,4 +1,6 @@
-import type { Annotation, DocMetadata, FromWebview, WebviewSettings } from '../src/shared/model';
+import type { Annotation, DocMetadata, FromWebview, PageSlot, WebviewSettings } from '../src/shared/model';
+
+type Snapshot = { annotations: Annotation[]; metadata: DocMetadata; pages: PageSlot[] };
 
 declare function acquireVsCodeApi(): { postMessage(m: unknown): void; getState(): any; setState(s: any): void };
 const api = typeof acquireVsCodeApi === 'function' ? acquireVsCodeApi() : { postMessage: (m: unknown) => console.log('post', m), getState: () => null, setState: () => {} };
@@ -13,12 +15,14 @@ type Listener = () => void;
 export class Store {
   annotations: Annotation[] = [];
   metadata: DocMetadata = { title: '', author: '', subject: '', keywords: '' };
-  private undoStack: { annotations: Annotation[]; metadata: DocMetadata }[] = [];
-  private redoStack: { annotations: Annotation[]; metadata: DocMetadata }[] = [];
+  /** Page layout; annotation `page` numbers index into it. */
+  pages: PageSlot[] = [];
+  private undoStack: Snapshot[] = [];
+  private redoStack: Snapshot[] = [];
   selectedId: string | null = null;
   /** Temporary replacements while dragging (not in history). */
   preview = new Map<string, Annotation>();
-  settings: WebviewSettings = { author: '', colors: [], locale: 'pt', signReason: '', signLocation: '', readOnly: false };
+  settings: WebviewSettings = { author: '', colors: [], locale: 'pt', signReason: '', signLocation: '', readOnly: false, thumbnails: true };
   savedSignatures: string[] = [];
   private listeners = new Set<Listener>();
   private selListeners = new Set<Listener>();
@@ -34,9 +38,10 @@ export class Store {
     for (const l of this.listeners) l();
   }
 
-  load(anns: Annotation[], metadata?: DocMetadata) {
+  load(anns: Annotation[], metadata: DocMetadata | undefined, pages: PageSlot[]) {
     this.annotations = anns;
     if (metadata) this.metadata = metadata;
+    this.pages = pages;
     this.undoStack = [];
     this.redoStack = [];
     this.preview.clear();
@@ -62,10 +67,23 @@ export class Store {
     this.emit();
   }
 
-  commit(next: Annotation[], label: string, metadata: DocMetadata = this.metadata) {
+  private snapshot(): Snapshot {
+    return { annotations: this.annotations, metadata: this.metadata, pages: this.pages };
+  }
+
+  private restore(s: Snapshot) {
+    this.annotations = s.annotations;
+    this.metadata = s.metadata;
+    this.pages = s.pages;
+    this.preview.clear();
+    if (this.selectedId && !s.annotations.some((a) => a.id === this.selectedId)) this.select(null);
+  }
+
+  commit(next: Annotation[], label: string, metadata: DocMetadata = this.metadata, pages: PageSlot[] = this.pages) {
     if (this.settings.readOnly) return;
-    this.undoStack.push({ annotations: this.annotations, metadata: this.metadata });
+    this.undoStack.push(this.snapshot());
     this.metadata = metadata;
+    this.pages = pages;
     this.redoStack = [];
     this.annotations = next;
     this.preview.clear();
@@ -96,24 +114,29 @@ export class Store {
     this.commit(this.annotations, label, metadata);
   }
 
+  /** Replaces the page layout; `map` gives each old page's new index (or -1 when deleted). */
+  setPages(pages: PageSlot[], map: (oldIndex: number) => number, label: string) {
+    const next: Annotation[] = [];
+    for (const a of this.annotations) {
+      const p = map(a.page);
+      if (p >= 0) next.push(p === a.page ? a : { ...a, page: p });
+    }
+    this.commit(next, label, this.metadata, pages);
+  }
+
   undo() {
     const prev = this.undoStack.pop();
     if (!prev) return;
-    this.redoStack.push({ annotations: this.annotations, metadata: this.metadata });
-    this.annotations = prev.annotations;
-    this.metadata = prev.metadata;
-    this.preview.clear();
-    if (this.selectedId && !prev.annotations.some((a) => a.id === this.selectedId)) this.select(null);
+    this.redoStack.push(this.snapshot());
+    this.restore(prev);
     this.emit();
   }
 
   redo() {
     const next = this.redoStack.pop();
     if (!next) return;
-    this.undoStack.push({ annotations: this.annotations, metadata: this.metadata });
-    this.annotations = next.annotations;
-    this.metadata = next.metadata;
-    this.preview.clear();
+    this.undoStack.push(this.snapshot());
+    this.restore(next);
     this.emit();
   }
 

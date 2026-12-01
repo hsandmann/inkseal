@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Thumbnail panel (toggle with the button at the left of the toolbar): click to go to a page, drag to
+  reorder, rotate, delete (`Del`), multi-select with `Shift`/`Cmd`.
+- Merge: drop PDF or image files (PNG, JPEG, WebP, GIF…) on the thumbnails to insert them at that
+  position, or on the page to insert after the current page; also **+** in the panel and
+  *Insert into Open PDF* in the Explorer context menu. Page edits join undo/redo and are saved as an
+  incremental update.
+- Find (`Cmd/Ctrl+F`): ignores case and accents, joins words hyphenated at line breaks, `Enter`/`Shift+Enter`
+  or `Cmd/Ctrl+G` to move between matches.
+- Policy hash fix: validar.iti.gov.br no longer rejects IdAaEtsSigPolicyId.
 - Info tab: document properties, with editable title, author, subject and keywords saved as an incremental update.
 - Certificate and password inside the sign dialog; openssl fallback for PKCS#12 files node-forge cannot read.
 - Fixes: PDFs failing to open in VS Code ("t.slice is not a function"), reload after signing, stale webview cache.

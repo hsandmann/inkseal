@@ -1,7 +1,8 @@
 // Writes the annotation model back into the PDF as an incremental update. Unchanged annotations are
 // left untouched, changed ones are rewritten under the same object number, deleted ones leave /Annots.
 import { PDFArray, PDFDict, PDFDocument, PDFImage, PDFName, PDFRef } from 'pdf-lib';
-import type { Annotation, DocMetadata, Reply, StatusChange } from '../shared/model';
+import { isIdentityLayout, type Annotation, type DocMetadata, type PageSlot, type Reply, type StatusChange } from '../shared/model';
+import { applyLayout, loadSources } from './pages';
 import { buildAppearance, FontCache, AppearanceContext } from './appearance';
 import { ChangeTracker, writeIncremental } from './incremental';
 import { ManagedEntry, snapshotOf, snapshotReply } from './importer';
@@ -35,12 +36,17 @@ export async function saveAnnotations(
   managed: Map<string, ManagedEntry>,
   annotations: Annotation[],
   meta?: { current: DocMetadata; original: DocMetadata },
+  layout?: { pages: PageSlot[]; sources: Map<string, Uint8Array> },
 ): Promise<SaveResult> {
   const doc = await PDFDocument.load(original, { updateMetadata: false });
   const ctx = doc.context;
   const tracker = new ChangeTracker(doc, original);
   if (meta) writeMetadata(doc, tracker, meta.current, meta.original);
-  const pages = doc.getPages();
+  // Page structure first: annotation page numbers refer to the new order.
+  const pages =
+    layout && !isIdentityLayout(layout.pages, doc.getPageCount())
+      ? await applyLayout(doc, layout.pages, await loadSources(layout.sources, layout.pages), tracker)
+      : doc.getPages();
   const byId = new Map(annotations.map((a) => [a.id, a]));
 
   const roles = new Map<string, Role>();

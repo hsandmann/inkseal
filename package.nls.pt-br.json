@@ -19,5 +19,7 @@
   "cfg.location": "Local padrão da assinatura.",
   "cfg.remember": "Lembrar a senha do certificado no chaveiro do sistema operacional (armazenamento seguro do VS Code).",
   "cmd.testCert": "Testar Certificado…",
-  "cmd.showLog": "Mostrar Log"
+  "cmd.showLog": "Mostrar Log",
+  "cmd.find": "Localizar no PDF",
+  "cmd.insertIntoActive": "Inserir no PDF aberto (Inkseal)"
 }

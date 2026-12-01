@@ -26,6 +26,11 @@ export function activate(ctx: vscode.ExtensionContext) {
       const target = uri ?? vscode.window.activeTextEditor?.document.uri;
       if (target) vscode.commands.executeCommand('vscode.openWith', target, InksealEditorProvider.viewType);
     }),
+    vscode.commands.registerCommand('inkseal.find', () => provider.find()),
+    vscode.commands.registerCommand('inkseal.insertIntoActive', (uri?: vscode.Uri, uris?: vscode.Uri[]) => {
+      const list = uris?.length ? uris : uri ? [uri] : [];
+      if (list.length) provider.insertFiles(list);
+    }),
     vscode.workspace.onDidChangeConfiguration((e) => {
       if (e.affectsConfiguration('inkseal')) provider.refreshSettings();
     }),

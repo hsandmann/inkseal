@@ -35,6 +35,11 @@ const pt = {
   page: 'Página',
   readOnly: 'Documento somente leitura',
   fileChanged: 'O arquivo foi alterado fora do VS Code e recarregado.',
+  pickPages: 'Inserir páginas de PDFs ou imagens',
+  pagesFilter: 'PDF e imagens',
+  insertEncrypted: '{0} é protegido por senha e não pode ser inserido.',
+  insertUnsupported: '{0}: use PDF, PNG ou JPEG.',
+  insertFailed: 'Não foi possível inserir {0}.',
 };
 
 const en: typeof pt = {
@@ -72,6 +77,11 @@ const en: typeof pt = {
   page: 'Page',
   readOnly: 'Read-only document',
   fileChanged: 'The file changed outside VS Code and was reloaded.',
+  pickPages: 'Insert pages from PDFs or images',
+  pagesFilter: 'PDF and images',
+  insertEncrypted: '{0} is password-protected and cannot be inserted.',
+  insertUnsupported: '{0}: use PDF, PNG or JPEG.',
+  insertFailed: 'Could not insert {0}.',
 };
 
 export type MsgKey = keyof typeof pt;

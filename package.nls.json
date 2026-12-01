@@ -19,5 +19,7 @@
   "cfg.location": "Default signing location.",
   "cfg.remember": "Remember the certificate password in the operating system keychain (VS Code secret storage).",
   "cmd.testCert": "Test Certificate…",
-  "cmd.showLog": "Show Log"
+  "cmd.showLog": "Show Log",
+  "cmd.find": "Find in PDF",
+  "cmd.insertIntoActive": "Insert into Open PDF (Inkseal)"
 }

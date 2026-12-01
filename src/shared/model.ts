@@ -144,6 +144,36 @@ export interface DocInfo {
   properties?: PdfProperties;
 }
 
+// ---- page layout ----
+
+/** One page of the edited document: page `index` of source `src` ('' = this file), plus extra rotation. */
+export interface PageSlot {
+  src: string;
+  index: number;
+  /** Clockwise rotation added to the page's own /Rotate: 0, 90, 180 or 270. */
+  rotate: number;
+}
+
+/** A PDF inserted into the document (dropped or picked file; images are converted to one-page PDFs). */
+export interface PageSource {
+  id: string;
+  name: string;
+  pageCount: number;
+}
+
+export function identityLayout(pageCount: number): PageSlot[] {
+  return Array.from({ length: pageCount }, (_, index) => ({ src: '', index, rotate: 0 }));
+}
+
+export function isIdentityLayout(pages: PageSlot[] | undefined | null, pageCount: number): boolean {
+  if (!pages) return true;
+  return pages.length === pageCount && pages.every((p, i) => p.src === '' && p.index === i && !(p.rotate % 360));
+}
+
+export function slotKey(s: PageSlot): string {
+  return `${s.src}:${s.index}`;
+}
+
 // ---- messages ----
 
 export interface SignRequest {
@@ -159,7 +189,7 @@ export interface SignRequest {
 }
 
 export type ToWebview =
-  | { type: 'load'; pdf: Uint8Array; annotations: Annotation[]; metadata: DocMetadata; info: DocInfo; settings: WebviewSettings; restoreView?: ViewState }
+  | { type: 'load'; pdf: Uint8Array; annotations: Annotation[]; metadata: DocMetadata; pages: PageSlot[]; sources: (PageSource & { pdf: Uint8Array })[]; info: DocInfo; settings: WebviewSettings; restoreView?: ViewState }
   | { type: 'info'; info: DocInfo }
   | { type: 'undo' }
   | { type: 'redo' }
@@ -170,12 +200,15 @@ export type ToWebview =
   | { type: 'toast'; text: string; kind?: 'info' | 'error' }
   | { type: 'imagePicked'; purpose: 'image' | 'signature'; data: string; mime: 'image/png' | 'image/jpeg' }
   | { type: 'signDone'; ok: boolean; error?: string; wrongPassword?: boolean }
-  | { type: 'certificate'; path: string; name: string };
+  | { type: 'certificate'; path: string; name: string }
+  /** Answer to addFiles/pickPages (requestId 0: files sent from the Explorer, insert after the current page). */
+  | { type: 'sourcesAdded'; requestId: number; sources: (PageSource & { pdf: Uint8Array })[]; errors: string[] }
+  | { type: 'find' };
 
 export type FromWebview =
   | { type: 'ready' }
   | { type: 'edit'; label: string }
-  | { type: 'model'; requestId: number; annotations: Annotation[]; metadata: DocMetadata; view: ViewState }
+  | { type: 'model'; requestId: number; annotations: Annotation[]; metadata: DocMetadata; pages: PageSlot[]; view: ViewState }
   | { type: 'pickImage'; purpose: 'image' | 'signature' }
   | { type: 'saveSignatureImage'; image: string }
   | { type: 'deleteSignatureImage'; index: number }
@@ -183,7 +216,11 @@ export type FromWebview =
   | { type: 'getCertificate' }
   | { type: 'chooseCertificate' }
   | { type: 'error'; text: string }
-  | { type: 'openExternal'; url: string };
+  | { type: 'openExternal'; url: string }
+  /** Files dropped on the editor; `refSize` is the page size images are fitted to. */
+  | { type: 'addFiles'; requestId: number; files: { name: string; data: Uint8Array }[]; refSize: [number, number] }
+  | { type: 'pickPages'; requestId: number; refSize: [number, number] }
+  | { type: 'setThumbnails'; visible: boolean };
 
 export interface ViewState {
   page: number;
@@ -198,6 +235,8 @@ export interface WebviewSettings {
   signReason: string;
   signLocation: string;
   readOnly: boolean;
+  /** Thumbnail panel visible (remembered across documents). */
+  thumbnails: boolean;
 }
 
 export function newId(): string {

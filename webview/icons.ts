@@ -18,5 +18,7 @@ export const icons: Record<string, string> = {
   arrow: wrap('<path d="M4 16L16 4"/><path d="M9.5 4H16v6.5"/>'),
   image: wrap('<rect x="3" y="4" width="14" height="12" rx="1.5"/><circle cx="7.5" cy="8.2" r="1.4"/><path d="M3.5 14.5l4-4 3 3 2-2 4 3.5"/>'),
   signature: wrap('<path d="M2.5 13.5c2-5 3.6-8.6 4.8-8.6 1.6 0-1.3 9.8.5 9.8 1.2 0 2-3.6 3.1-3.6.9 0 .6 2.4 1.7 2.4.9 0 1.6-1 2.7-1.6"/><path d="M2.5 17h15" stroke-opacity=".6"/>'),
+  rotateLeft: wrap('<path d="M4.5 8.5a6 6 0 1 1 1.3 5.6"/><path d="M4 4.5v4h4"/>'),
+  rotateRight: wrap('<path d="M15.5 8.5a6 6 0 1 0-1.3 5.6"/><path d="M16 4.5v4h-4"/>'),
   seal: wrap('<path d="M10 2.8l6 2.4v4.6c0 3.7-2.6 6.4-6 7.4-3.4-1-6-3.7-6-7.4V5.2z"/><path d="M7.2 10l2 2 3.8-4"/>'),
 };

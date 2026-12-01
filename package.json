@@ -89,6 +89,16 @@
         "command": "inkseal.showLog",
         "title": "%cmd.showLog%",
         "category": "Inkseal"
+      },
+      {
+        "command": "inkseal.find",
+        "title": "%cmd.find%",
+        "category": "Inkseal"
+      },
+      {
+        "command": "inkseal.insertIntoActive",
+        "title": "%cmd.insertIntoActive%",
+        "category": "Inkseal"
       }
     ],
     "menus": {
@@ -109,6 +119,11 @@
           "command": "inkseal.openWithInkseal",
           "when": "resourceExtname == .pdf",
           "group": "navigation"
+        },
+        {
+          "command": "inkseal.insertIntoActive",
+          "when": "resourceExtname =~ /^\\.(pdf|png|jpe?g)$/i",
+          "group": "navigation@9"
         }
       ],
       "commandPalette": [
@@ -122,6 +137,14 @@
         },
         {
           "command": "inkseal.openWithInkseal",
+          "when": "false"
+        },
+        {
+          "command": "inkseal.find",
+          "when": "activeCustomEditorId == inkseal.pdfEditor"
+        },
+        {
+          "command": "inkseal.insertIntoActive",
           "when": "false"
         }
       ]
@@ -193,13 +216,21 @@
           "markdownDescription": "%cfg.remember%"
         }
       }
-    }
+    },
+    "keybindings": [
+      {
+        "command": "inkseal.find",
+        "key": "ctrl+f",
+        "mac": "cmd+f",
+        "when": "activeCustomEditorId == 'inkseal.pdfEditor' && focusedView == '' && !terminalFocus"
+      }
+    ]
   },
   "scripts": {
     "build": "node esbuild.mjs",
     "watch": "node esbuild.mjs --watch",
     "typecheck": "tsc -p .",
-    "test": "node esbuild.mjs --tests && node test/out/core.test.js test/out && node test/out/sign.test.js && node test/out/pfx.test.js && node test/out/info.test.js",
+    "test": "node esbuild.mjs --tests && node test/out/core.test.js test/out && node test/out/sign.test.js && node test/out/pfx.test.js && node test/out/info.test.js && node test/out/pages.test.js",
     "package": "node esbuild.mjs --production && vsce package",
     "vscode:prepublish": "node esbuild.mjs --production"
   },

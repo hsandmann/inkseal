@@ -20,6 +20,8 @@ and other readers show exactly what you did.
 | ✍️ **Handwritten signature** | Draw it, type it in a script font or upload a photo (with white-background removal); keep your favorite signatures for later |
 | 🔏 **Digital signature** | Sign with a PKCS#12 certificate (`.pfx`/`.p12`, such as an ICP-Brasil A1): PDF Advanced Electronic Signatures (PAdES), visible or invisible, with an optional trusted timestamp |
 | ✅ **Signature panel** | Lists every signature in the file and checks its integrity |
+| 🗂️ **Pages** | Thumbnail panel; drag to reorder, rotate and delete pages; drop PDFs or images (from Finder/Explorer) to merge them into the document, like macOS Preview |
+| 🔎 **Find** | `Cmd/Ctrl+F` searches the whole document, ignoring case and accents, with every match highlighted |
 | ℹ️ **Document info** | Title, author, subject and keywords (editable), creator, producer, dates, PDF version, PDF/A, size, revisions, page sizes, encryption and permissions, form fields, attachments and fonts |
 | 🧾 **Safe saves** | Changes are appended as incremental updates: the original bytes stay untouched, so earlier signatures remain valid |
 
@@ -31,7 +33,9 @@ theme and is available in English and Portuguese.
 1. Install Inkseal and open any `.pdf` file: it opens in the Inkseal editor
    (or right-click a PDF → **Open with Inkseal**).
 2. Pick a tool from the toolbar, mark up the document and save with `Ctrl/Cmd+S`.
-3. To sign with a certificate, press **Sign** (or run **Inkseal: Sign with Digital Certificate…**),
+3. To merge files, drag PDFs or images from Finder onto the thumbnail panel (or right-click them in the
+   VS Code Explorer → **Insert into Open PDF**). Drag thumbnails to reorder pages.
+4. To sign with a certificate, press **Sign** (or run **Inkseal: Sign with Digital Certificate…**),
    draw the signature box on the page or choose *Invisible*, then pick your `.pfx` file and type its
    password.
 
@@ -45,6 +49,8 @@ theme and is available in English and Portuguese.
 | Arrow keys (`Shift` = 10 pt) | Nudge the selected annotation |
 | `Shift` while drawing | Square, circle or 45° line |
 | `Ctrl/Cmd` + wheel | Zoom |
+| `Cmd/Ctrl+F` · `Enter` / `Shift+Enter` | Find · next / previous match |
+| `Del` in the thumbnail panel | Delete the selected pages |
 | `Esc` | Cancel the current tool or selection |
 
 ## Digital signatures

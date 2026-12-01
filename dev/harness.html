@@ -8,14 +8,26 @@
 window.INKSEAL_BOOT = { workerUrl: '../dist/pdfjs/pdf.worker.min.mjs', cMapUrl: '../dist/pdfjs/cmaps/', standardFontDataUrl: '../dist/pdfjs/standard_fonts/', wasmUrl: '../dist/pdfjs/wasm/', locale: 'pt' };
 window.harnessLog = [];
 const send = (m) => setTimeout(() => window.postMessage(m, '*'), 10);
+const b64 = (s) => { const bin = atob(s); const a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; };
+let srcSeq = 1;
 window.acquireVsCodeApi = () => ({
   getState: () => null, setState: () => {},
   postMessage: (m) => {
     window.harnessLog.push(m); console.log('[host<-]', m.type, JSON.stringify(m).slice(0, 200));
     if (m.type === 'ready') {
       const bin = atob(HARNESS.pdf); const pdf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) pdf[i] = bin.charCodeAt(i);
-      send({ type: 'load', pdf, annotations: HARNESS.annotations, metadata: HARNESS.metadata, info: HARNESS.info, settings: { author: 'Humberto', colors: [], locale: 'pt', signReason: '', signLocation: '', readOnly: false } });
+      const pages = Array.from({ length: HARNESS.info.pageCount }, (_, index) => ({ src: '', index, rotate: 0 }));
+      send({ type: 'load', pdf, annotations: HARNESS.annotations, metadata: HARNESS.metadata, pages, sources: [], info: HARNESS.info, settings: { author: 'Humberto', colors: [], locale: 'pt', signReason: '', signLocation: '', readOnly: false, thumbnails: true } });
       send({ type: 'savedSignatures', images: [] });
+    }
+    if (m.type === 'addFiles' || m.type === 'pickPages') {
+      // Real PDFs dropped are used as they are; anything else becomes the sample extra PDF.
+      const files = m.type === 'addFiles' ? m.files : [{ name: 'anexo.pdf', data: null }];
+      const sources = files.map((f) => {
+        const isPdf = f.data && String.fromCharCode(...f.data.slice(0, 5)) === '%PDF-';
+        return { id: 'src-' + srcSeq++, name: f.name, pageCount: isPdf ? (f.pageCount ?? 1) : 2, pdf: isPdf ? f.data : b64(HARNESS.extra) };
+      });
+      send({ type: 'sourcesAdded', requestId: m.requestId, sources, errors: [] });
     }
     if (m.type === 'getCertificate' || m.type === 'chooseCertificate') send({ type: 'certificate', path: '/Users/x/certificado-a1.pfx', name: 'certificado-a1.pfx' });
     if (m.type === 'sign') setTimeout(() => send(m.request.password === 'certa' ? { type: 'signDone', ok: true } : { type: 'signDone', ok: false, error: 'Senha incorreta. Tente de novo.', wrongPassword: true }), 300);

@@ -1,5 +1,6 @@
 import * as pdfjs from 'pdfjs-dist';
 import type { PDFDocumentProxy, PDFPageProxy, PageViewport } from 'pdfjs-dist';
+import { slotKey, type PageSlot } from '../src/shared/model';
 
 declare global {
   interface Window {
@@ -10,7 +11,11 @@ declare global {
 const SVGNS = 'http://www.w3.org/2000/svg';
 
 export interface PageView {
+  /** Position in the layout (the `page` of annotations). */
   index: number;
+  slot: PageSlot;
+  /** Effective rotation: the page's own /Rotate plus the slot's extra rotation. */
+  rotation: number;
   proxy: PDFPageProxy;
   el: HTMLDivElement;
   canvas: HTMLCanvasElement | null;
@@ -23,6 +28,8 @@ export interface PageView {
   /** Highlight layer, blended (multiply) directly with the page canvas. */
   hlSvg: SVGSVGElement;
   hlG: SVGGElement;
+  /** Search matches, in PDF user space. */
+  findG: SVGGElement;
   viewport: PageViewport;
   rendered: number; // zoom the canvas was rendered at (0 = none)
   renderTask: pdfjs.RenderTask | null;
@@ -46,17 +53,22 @@ export type ZoomMode = number | 'fit-width' | 'fit-page';
 export class Viewer {
   readonly scroller: HTMLDivElement;
   readonly pagesEl: HTMLDivElement;
-  pdf: PDFDocumentProxy | null = null;
+  /** Open documents: '' is the file itself, other keys are inserted PDFs. */
+  docs = new Map<string, PDFDocumentProxy>();
+  layout: PageSlot[] = [];
   pages: PageView[] = [];
   zoom = 1;
   zoomMode: ZoomMode = 'fit-width';
   onPageRendered: (p: PageView) => void = () => {};
   onLayout: () => void = () => {};
   onPageChange: (index: number) => void = () => {};
+  /** Pages were added, removed, reordered or rotated. */
+  onPagesChanged: () => void = () => {};
+  private tasks: pdfjs.PDFDocumentLoadingTask[] = [];
+  private proxies = new Map<string, PDFPageProxy>();
   private observer: IntersectionObserver;
   private visible = new Set<number>();
   private renderQueue = Promise.resolve();
-  private loadingTask: pdfjs.PDFDocumentLoadingTask | null = null;
   private pdfWorker: pdfjs.PDFWorker | null = null;
   private webWorker: Worker | null = null;
   private lastPage = -1;
@@ -77,19 +89,28 @@ export class Viewer {
 
   private opening: Promise<void> = Promise.resolve();
 
-  /** Opens a document; calls are serialized so a reload waits for the previous one to finish. */
-  open(data: Uint8Array): Promise<void> {
-    const run = this.opening.catch(() => {}).then(() => this.openNow(data));
-    this.opening = run;
+  /** Runs `fn` after any open/layout change in progress, so they never interleave. */
+  private serial<T>(fn: () => Promise<T>): Promise<T> {
+    const run = this.opening.catch(() => {}).then(fn);
+    this.opening = run.then(() => {}, () => {});
     return run;
   }
 
-  private async openNow(data: Uint8Array): Promise<void> {
-    await this.close();
-    this.webWorker = new Worker(await workerUrl(), { type: 'module' });
-    this.pdfWorker = new pdfjs.PDFWorker({ port: this.webWorker as any });
+  /** Opens the file plus any inserted PDFs and shows `layout`. */
+  open(data: Uint8Array, sources: { id: string; pdf: Uint8Array }[], layout: PageSlot[]): Promise<void> {
+    return this.serial(async () => {
+      await this.close();
+      this.webWorker = new Worker(await workerUrl(), { type: 'module' });
+      this.pdfWorker = new pdfjs.PDFWorker({ port: this.webWorker as any });
+      this.docs.set('', await this.load(data));
+      for (const s of sources) this.docs.set(s.id, await this.load(s.pdf));
+      await this.layoutNow(layout, false);
+    });
+  }
+
+  private load(data: Uint8Array): Promise<PDFDocumentProxy> {
     const boot = window.INKSEAL_BOOT;
-    this.loadingTask = pdfjs.getDocument({
+    const task = pdfjs.getDocument({
       data: data.slice(),
       cMapUrl: boot.cMapUrl,
       cMapPacked: true,
@@ -97,30 +118,95 @@ export class Viewer {
       wasmUrl: boot.wasmUrl,
       useWorkerFetch: false,
       enableXfa: false,
-      worker: this.pdfWorker,
+      worker: this.pdfWorker!,
     });
-    this.pdf = await this.loadingTask.promise;
-    const proxies = await Promise.all(Array.from({ length: this.pdf.numPages }, (_, i) => this.pdf!.getPage(i + 1)));
-    this.pages = proxies.map((proxy, index) => this.createPage(proxy, index));
+    this.tasks.push(task);
+    return task.promise;
+  }
+
+  /** Makes an inserted PDF available to layouts. */
+  addSource(id: string, data: Uint8Array): Promise<void> {
+    return this.serial(async () => {
+      if (!this.docs.has(id) && this.pdfWorker) this.docs.set(id, await this.load(data));
+    });
+  }
+
+  setLayout(layout: PageSlot[]): Promise<void> {
+    return this.serial(() => this.layoutNow(layout, true));
+  }
+
+  private async proxyFor(s: PageSlot): Promise<PDFPageProxy> {
+    const key = slotKey(s);
+    let p = this.proxies.get(key);
+    if (!p) {
+      const doc = this.docs.get(s.src);
+      if (!doc) throw new Error(`Inserted document not loaded: ${s.src}`);
+      p = await doc.getPage(s.index + 1);
+      this.proxies.set(key, p);
+    }
+    return p;
+  }
+
+  /** Rebuilds the page list, reusing page views (and their canvases) that did not change. */
+  private async layoutNow(layout: PageSlot[], keepAnchor: boolean) {
+    const anchor = keepAnchor ? this.anchor() : null;
+    const anchorKey = anchor ? slotKey(this.pages[anchor.page].slot) : null;
+    const proxies = await Promise.all(layout.map((s) => this.proxyFor(s)));
+    const old = new Map<string, PageView>();
+    for (const p of this.pages) old.set(`${slotKey(p.slot)}@${p.rotation}`, p);
+    const next: PageView[] = layout.map((slot, index) => {
+      const proxy = proxies[index];
+      const rotation = (((proxy.rotate + slot.rotate) % 360) + 360) % 360;
+      const reuse = old.get(`${slotKey(slot)}@${rotation}`);
+      if (reuse) {
+        old.delete(`${slotKey(slot)}@${rotation}`);
+        reuse.index = index;
+        reuse.slot = slot;
+        reuse.el.dataset.index = String(index);
+        return reuse;
+      }
+      return this.createPage(proxy, index, slot, rotation);
+    });
+    for (const p of old.values()) this.disposePage(p);
+    for (const p of next) this.observer.unobserve(p.el);
+    this.pagesEl.replaceChildren(...next.map((p) => p.el));
+    this.pages = next;
+    this.layout = layout;
+    this.visible.clear();
+    this.lastPage = -1;
+    for (const p of next) this.observer.observe(p.el);
+    this.zoom = 0; // force a relayout of every page
     this.applyZoom(this.zoomMode, false);
+    if (anchor && anchorKey) {
+      const i = next.findIndex((p) => slotKey(p.slot) === anchorKey);
+      if (i >= 0) this.restoreAnchor({ ...anchor, page: i });
+    }
+    this.onPagesChanged();
+    this.reportPage();
+  }
+
+  private disposePage(p: PageView) {
+    p.renderTask?.cancel();
+    p.textLayer?.cancel();
+    this.observer.unobserve(p.el);
+    if (p.canvas) p.canvas.width = p.canvas.height = 0;
+    p.el.remove();
   }
 
   async close(): Promise<void> {
-    for (const p of this.pages) {
-      p.renderTask?.cancel();
-      p.textLayer?.cancel();
-      this.observer.unobserve(p.el);
-    }
+    for (const p of this.pages) this.disposePage(p);
     this.pages = [];
+    this.layout = [];
     this.visible.clear();
     this.pagesEl.textContent = '';
-    const task = this.loadingTask;
-    this.loadingTask = null;
-    this.pdf = null;
+    this.proxies.clear();
+    this.docs.clear();
+    const tasks = this.tasks;
+    this.tasks = [];
     const pdfWorker = this.pdfWorker, webWorker = this.webWorker;
     this.pdfWorker = null;
     this.webWorker = null;
-    if (task) {
+    for (const task of tasks) {
       try {
         await task.destroy();
       } catch {
@@ -135,7 +221,7 @@ export class Viewer {
     webWorker?.terminate();
   }
 
-  private createPage(proxy: PDFPageProxy, index: number): PageView {
+  private createPage(proxy: PDFPageProxy, index: number, slot: PageSlot, rotation: number): PageView {
     const el = document.createElement('div');
     el.className = 'page';
     el.dataset.index = String(index);
@@ -150,11 +236,11 @@ export class Viewer {
     const hlSvg = document.createElementNS(SVGNS, 'svg');
     hlSvg.classList.add('hl-layer');
     const hlG = document.createElementNS(SVGNS, 'g');
-    hlSvg.append(hlG);
+    const findG = document.createElementNS(SVGNS, 'g');
+    findG.classList.add('find-layer');
+    hlSvg.append(hlG, findG);
     el.append(hlSvg, textEl, svg);
-    this.pagesEl.appendChild(el);
-    this.observer.observe(el);
-    return { index, proxy, el, canvas: null, textEl, svg, g, overlay, hlSvg, hlG, viewport: proxy.getViewport({ scale: 1 }), rendered: 0, renderTask: null, textLayer: null, textReady: null };
+    return { index, slot, rotation, proxy, el, canvas: null, textEl, svg, g, overlay, hlSvg, hlG, findG, viewport: proxy.getViewport({ scale: 1, rotation }), rendered: 0, renderTask: null, textLayer: null, textReady: null };
   }
 
   /** CSS pixels available for the page width. */
@@ -168,17 +254,22 @@ export class Viewer {
       return;
     }
     const anchor = keepAnchor ? this.anchor() : null;
-    const base = this.pages[0].proxy.getViewport({ scale: 1 });
     let z: number;
-    if (mode === 'fit-width') z = this.availWidth() / base.width;
-    else if (mode === 'fit-page') z = Math.min(this.availWidth() / base.width, (this.scroller.clientHeight - 32) / base.height);
-    else z = mode;
+    if (mode === 'fit-width') {
+      // Widest page, so mixed sizes (an inserted landscape page) never overflow.
+      const w = Math.max(...this.pages.map((p) => p.proxy.getViewport({ scale: 1, rotation: p.rotation }).width));
+      z = this.availWidth() / w;
+    } else if (mode === 'fit-page') {
+      const cur = this.pages[Math.min(this.pages.length - 1, Math.max(0, this.lastPage))] ?? this.pages[0];
+      const base = cur.proxy.getViewport({ scale: 1, rotation: cur.rotation });
+      z = Math.min(this.availWidth() / base.width, (this.scroller.clientHeight - 32) / base.height);
+    } else z = mode;
     z = Math.min(8, Math.max(0.1, z));
     this.zoomMode = mode;
     if (Math.abs(z - this.zoom) < 1e-4 && this.pages[0].viewport.scale === z) return;
     this.zoom = z;
     for (const p of this.pages) {
-      p.viewport = p.proxy.getViewport({ scale: z });
+      p.viewport = p.proxy.getViewport({ scale: z, rotation: p.rotation });
       p.el.style.width = `${Math.floor(p.viewport.width)}px`;
       p.el.style.height = `${Math.floor(p.viewport.height)}px`;
       p.el.style.setProperty('--total-scale-factor', String(z));
@@ -191,6 +282,7 @@ export class Viewer {
       for (const [k, v] of [['width', p.viewport.width], ['height', p.viewport.height]] as const) p.hlSvg.setAttribute(k, String(v));
       p.hlSvg.setAttribute('viewBox', `0 0 ${p.viewport.width} ${p.viewport.height}`);
       p.hlG.setAttribute('transform', `matrix(${p.viewport.transform.join(' ')})`);
+      p.findG.setAttribute('transform', `matrix(${p.viewport.transform.join(' ')})`);
       if (p.textLayer) p.textLayer.update({ viewport: p.viewport });
     }
     if (anchor) this.restoreAnchor(anchor);
@@ -232,6 +324,19 @@ export class Viewer {
 
   currentPage(): number {
     return this.pageAtViewportCenter()?.index ?? 0;
+  }
+
+  /** Scrolls a PDF-space rectangle into view only if it is not already visible. */
+  reveal(index: number, rect: number[]) {
+    const p = this.pages[index];
+    if (!p) return;
+    const c = this.toCss(p, rect);
+    const top = p.el.offsetTop + c.top, left = p.el.offsetLeft + c.left;
+    const sc = this.scroller;
+    const inY = top >= sc.scrollTop + 8 && top + c.height <= sc.scrollTop + sc.clientHeight - 8;
+    const inX = left >= sc.scrollLeft && left + c.width <= sc.scrollLeft + sc.clientWidth;
+    if (inY && inX) return;
+    sc.scrollTo({ top: Math.max(0, top - sc.clientHeight / 3), left: inX ? sc.scrollLeft : Math.max(0, left - sc.clientWidth / 3) });
   }
 
   private reportPage() {

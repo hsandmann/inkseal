@@ -1,5 +1,5 @@
 import styles from './styles.css';
-import type { Annotation, ToWebview, ViewState, SignatureInfo, MarkupAnn } from '../src/shared/model';
+import type { Annotation, ToWebview, ViewState, SignatureInfo, MarkupAnn, PageSlot } from '../src/shared/model';
 import { store, post } from './store';
 import { Viewer, ZoomMode } from './viewer';
 import { renderAnnotation, renderHighlightFill, renderSelection, renderTempRect, rgbToHex } from './render';
@@ -8,6 +8,8 @@ import { Sidebar, h } from './sidebar';
 import { signaturePad, signDialog, setCertificate, SignDialogValues } from './dialogs';
 import { icons } from './icons';
 import { setLocale, t, Key } from './i18n';
+import { Thumbs } from './thumbs';
+import { Search } from './search';
 
 const styleEl = document.createElement('style');
 styleEl.textContent = styles;
@@ -26,10 +28,15 @@ const viewerWrap = h('div', { class: 'viewer-wrap' });
 main.append(viewerWrap);
 const viewer = new Viewer(viewerWrap);
 viewerWrap.append(hintBar);
+const search = new Search(viewer);
+viewerWrap.append(search.el);
+const dropOverlay = h('div', { class: 'drop-overlay', hidden: true });
+viewerWrap.append(dropOverlay);
 const loading = h('div', { class: 'loading' }, h('i', { class: 'codicon codicon-loading codicon-modifier-spin' }), ' ', t('loading'));
 viewerWrap.append(loading);
 
 let sidebarOpen = true;
+let thumbsOpen = true;
 let currentPage = 0;
 let pendingSignatureImage: (data: string) => void = () => {};
 
@@ -41,6 +48,16 @@ const sidebar = new Sidebar(store, {
   signDocument: () => beginCertificateSigning(),
 });
 main.append(sidebar.el);
+
+const thumbs = new Thumbs(viewer, store, {
+  goto: (i) => viewer.scrollToPage(i),
+  move: (sel, to) => movePages(sel, to),
+  remove: (sel) => deletePages(sel),
+  rotate: (sel, d) => rotatePages(sel, d),
+  insertFiles: (files, at) => insertFiles(files, at),
+  pick: (at) => pickPages(at),
+});
+main.prepend(thumbs.el);
 
 const interaction = new Interaction(viewer, store, {
   render: () => renderAll(),
@@ -67,6 +84,8 @@ const interaction = new Interaction(viewer, store, {
 // ---------- rendering ----------
 
 function renderAll() {
+  // Annotation page numbers follow the store's layout; wait until the viewer shows it.
+  if (viewer.layout !== store.pages) return;
   const view = store.view();
   const byPage = new Map<number, Annotation[]>();
   for (const a of view) {
@@ -94,15 +113,145 @@ function renderAll() {
 }
 
 store.on(() => {
+  if (viewer.pages.length && viewer.layout !== store.pages) viewer.setLayout(store.pages).catch((e) => toast(String(e?.message ?? e), 'error'));
   renderAll();
   renderToolbar();
+  thumbs.refreshAnnotations();
 });
 viewer.onLayout = () => renderAll();
 viewer.onPageChange = (i) => {
   currentPage = i;
   updatePageInput();
+  thumbs.setCurrent(i);
   saveView();
 };
+viewer.onPagesChanged = () => {
+  thumbs.rebuild();
+  thumbs.setCurrent(viewer.currentPage());
+  search.refresh();
+  updatePageInput();
+};
+
+// ---------- page operations ----------
+
+let warnedSigned = false;
+function pageEditAllowed(): boolean {
+  if (store.settings.readOnly) return false;
+  if (sidebar.signatures.length && !warnedSigned) {
+    warnedSigned = true;
+    toast(t('pagesSignedWarning'));
+  }
+  return true;
+}
+
+function movePages(sel: number[], to: number) {
+  const n = store.pages.length;
+  const s = [...new Set(sel)].filter((i) => i >= 0 && i < n).sort((a, b) => a - b);
+  const rest = [...Array(n).keys()].filter((i) => !s.includes(i));
+  const at = to - s.filter((i) => i < to).length;
+  const order = [...rest.slice(0, at), ...s, ...rest.slice(at)];
+  if (order.every((v, i) => v === i) || !pageEditAllowed()) return;
+  const newIndex = new Map(order.map((old, i) => [old, i]));
+  store.setPages(order.map((i) => store.pages[i]), (old) => newIndex.get(old) ?? -1, 'Move pages');
+  thumbs.select(s.map((i) => newIndex.get(i)!));
+}
+
+function deletePages(sel: number[]) {
+  const n = store.pages.length;
+  const del = new Set(sel.filter((i) => i >= 0 && i < n));
+  if (!del.size) return;
+  if (del.size >= n) return toast(t('cantDeleteAll'), 'error');
+  if (!pageEditAllowed()) return;
+  const keep = [...Array(n).keys()].filter((i) => !del.has(i));
+  const newIndex = new Map(keep.map((old, i) => [old, i]));
+  store.setPages(keep.map((i) => store.pages[i]), (old) => newIndex.get(old) ?? -1, 'Delete pages');
+  thumbs.select([Math.min(Math.min(...del), keep.length - 1)]);
+}
+
+function rotatePages(sel: number[], delta: number) {
+  if (!sel.length || !pageEditAllowed()) return;
+  const set = new Set(sel);
+  const pages = store.pages.map((p, i) => (set.has(i) ? { ...p, rotate: (((p.rotate + delta) % 360) + 360) % 360 } : p));
+  store.setPages(pages, (i) => i, 'Rotate pages');
+}
+
+function insertSlots(at: number, slots: PageSlot[], label = 'Insert pages') {
+  const at2 = Math.max(0, Math.min(store.pages.length, at));
+  const pages = [...store.pages.slice(0, at2), ...slots, ...store.pages.slice(at2)];
+  store.setPages(pages, (old) => (old < at2 ? old : old + slots.length), label);
+  thumbs.select(slots.map((_, k) => at2 + k));
+  setTimeout(() => viewer.scrollToPage(at2), 50);
+}
+
+/** Size of the page next to an insertion point, for fitting inserted images. */
+function refSizeAt(at: number): [number, number] {
+  const p = viewer.pages[Math.max(0, Math.min(viewer.pages.length - 1, at - 1))];
+  if (!p) return [595, 842];
+  const vp = p.proxy.getViewport({ scale: 1, rotation: p.rotation });
+  return [vp.width, vp.height];
+}
+
+let insertSeq = 1;
+const pendingInserts = new Map<number, number>();
+
+/** File as bytes; images the host can't embed (WebP, GIF, BMP, AVIF) are converted to PNG here. */
+async function fileBytes(f: File): Promise<{ name: string; data: Uint8Array }> {
+  const data = new Uint8Array(await f.arrayBuffer());
+  const known = /\.(pdf|png|jpe?g)$/i.test(f.name) || ['application/pdf', 'image/png', 'image/jpeg'].includes(f.type);
+  if (!known && f.type.startsWith('image/')) {
+    try {
+      const bmp = await createImageBitmap(f);
+      const c = document.createElement('canvas');
+      c.width = bmp.width;
+      c.height = bmp.height;
+      c.getContext('2d')!.drawImage(bmp, 0, 0);
+      const blob = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/png'));
+      if (blob) return { name: f.name, data: new Uint8Array(await blob.arrayBuffer()) };
+    } catch {
+      /* let the host report it */
+    }
+  }
+  return { name: f.name, data };
+}
+
+async function insertFiles(files: File[], at: number) {
+  if (!files.length || store.settings.readOnly) return;
+  const requestId = insertSeq++;
+  pendingInserts.set(requestId, at);
+  const payload = await Promise.all(files.map(fileBytes));
+  post({ type: 'addFiles', requestId, files: payload, refSize: refSizeAt(at) });
+}
+
+function pickPages(at: number) {
+  if (store.settings.readOnly) return;
+  const requestId = insertSeq++;
+  pendingInserts.set(requestId, at);
+  post({ type: 'pickPages', requestId, refSize: refSizeAt(at) });
+}
+
+// Files dropped anywhere on the page view go after the current page (the thumbnail panel handles
+// its own drops at the exact position). Accepting the drag here also keeps VS Code from taking it.
+const hasFiles = (e: DragEvent) => !!e.dataTransfer?.types.includes('Files');
+let dropHideTimer = 0;
+document.addEventListener('dragover', (e) => {
+  if (!hasFiles(e) || store.settings.readOnly) return;
+  e.preventDefault();
+  e.dataTransfer!.dropEffect = 'copy';
+  const overView = viewerWrap.contains(e.target as Node);
+  dropOverlay.hidden = !overView;
+  if (overView) dropOverlay.replaceChildren(h('span', {}, t('dropHere').replace('{0}', String(currentPage + 1))));
+  clearTimeout(dropHideTimer);
+  dropHideTimer = window.setTimeout(() => (dropOverlay.hidden = true), 150);
+});
+document.addEventListener('dragenter', (e) => {
+  if (hasFiles(e) && !store.settings.readOnly) e.preventDefault();
+});
+document.addEventListener('drop', (e) => {
+  if (!hasFiles(e)) return;
+  e.preventDefault();
+  dropOverlay.hidden = true;
+  if (viewerWrap.contains(e.target as Node)) insertFiles([...e.dataTransfer!.files], currentPage + 1);
+});
 
 // ---------- toolbar ----------
 
@@ -244,7 +393,10 @@ function renderStyleGroup(): HTMLElement | null {
 }
 
 function renderToolbar() {
-  const groups = TOOL_GROUPS.map((grp) => h('div', { class: 'group' }, ...grp.map(toolButton)));
+  const groups = [
+    h('div', { class: 'group' }, h('button', { class: `tool-btn ${thumbsOpen ? 'active' : ''}`, title: t('thumbnails'), 'aria-label': t('thumbnails'), 'aria-pressed': String(thumbsOpen), html: '<i class="codicon codicon-layout-sidebar-left"></i>', onclick: () => setThumbs(!thumbsOpen, true) })),
+    ...TOOL_GROUPS.map((grp) => h('div', { class: 'group' }, ...grp.map(toolButton))),
+  ];
   const style = renderStyleGroup();
   const right = h('div', { class: 'group right' },
     h('button', { class: 'tool-btn', title: t('zoomOut'), html: '<i class="codicon codicon-zoom-out"></i>', onclick: () => zoomStep(-1) }),
@@ -263,6 +415,15 @@ function renderToolbar() {
   toolbar.replaceChildren(...groups, ...(style ? [style] : []), right);
   updatePageInput();
   renderZoom();
+}
+
+function setThumbs(open: boolean, remember: boolean) {
+  thumbsOpen = open;
+  thumbs.el.hidden = !open;
+  if (remember) post({ type: 'setThumbnails', visible: open });
+  renderToolbar();
+  if (open) thumbs.setCurrent(currentPage);
+  if (typeof viewer.zoomMode !== 'number') requestAnimationFrame(() => viewer.applyZoom(viewer.zoomMode));
 }
 
 function setSidebar(open: boolean) {
@@ -387,14 +548,17 @@ window.addEventListener('message', async (ev: MessageEvent<ToWebview>) => {
       store.settings = m.settings;
       const prev: ViewState | null = m.restoreView ?? store.viewState();
       interaction.cancelModes();
-      store.load(m.annotations, m.metadata);
+      thumbs.clearCache();
+      if (thumbsOpen !== m.settings.thumbnails) setThumbs(m.settings.thumbnails, false);
+      store.load(m.annotations, m.metadata, m.pages);
       sidebar.setSignatures(m.info.signatures);
       sidebar.setProperties(m.info.properties ?? null);
       updateBanner(m.info);
       loading.hidden = false;
       try {
         if (prev?.zoom) viewer.zoomMode = prev.zoom;
-        await viewer.open(toBytes(m.pdf));
+        await viewer.open(toBytes(m.pdf), m.sources.map((s) => ({ id: s.id, pdf: toBytes(s.pdf) })), m.pages);
+        search.reset();
         loading.hidden = true;
         renderToolbar();
         renderAll();
@@ -424,7 +588,7 @@ window.addEventListener('message', async (ev: MessageEvent<ToWebview>) => {
     case 'getModel': {
       interaction.finishEditing();
       (document.activeElement as HTMLElement | null)?.blur?.();
-      post({ type: 'model', requestId: m.requestId, annotations: store.annotations, metadata: store.metadata, view: viewState() });
+      post({ type: 'model', requestId: m.requestId, annotations: store.annotations, metadata: store.metadata, pages: store.pages, view: viewState() });
       break;
     }
     case 'savedSignatures':
@@ -451,6 +615,23 @@ window.addEventListener('message', async (ev: MessageEvent<ToWebview>) => {
     case 'certificate':
       setCertificate(m.path, m.name);
       break;
+    case 'find':
+      search.open();
+      break;
+    case 'sourcesAdded': {
+      const at = pendingInserts.get(m.requestId) ?? currentPage + 1;
+      pendingInserts.delete(m.requestId);
+      for (const err of m.errors) toast(err, 'error');
+      if (!m.sources.length || !pageEditAllowed()) break;
+      const slots: PageSlot[] = [];
+      for (const src of m.sources) {
+        await viewer.addSource(src.id, toBytes(src.pdf));
+        for (let i = 0; i < src.pageCount; i++) slots.push({ src: src.id, index: i, rotate: 0 });
+      }
+      insertSlots(at, slots);
+      toast(t('pagesInserted').replace('{0}', String(slots.length)).replace('{1}', m.sources.map((s) => s.name).join(', ')));
+      break;
+    }
     case 'signDone':
       if (!m.ok && m.error && lastSign) openSignDialog(lastSign.placement, { ...lastSign.values, error: m.error });
       if (busy && !m.ok) {

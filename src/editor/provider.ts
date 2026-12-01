@@ -3,7 +3,7 @@ import * as os from 'os';
 import * as path from 'path';
 import * as fs from 'fs';
 import { randomBytes } from 'crypto';
-import type { Annotation, DocMetadata, FromWebview, SignRequest, ToWebview, ViewState, WebviewSettings } from '../shared/model';
+import type { Annotation, DocMetadata, FromWebview, PageSlot, SignRequest, ToWebview, ViewState, WebviewSettings } from '../shared/model';
 import { InksealDocument } from './document';
 import { CredentialStore } from './credentials';
 import { signPdf, resolvePolicy, PolicyChoice } from '../sign/signer';
@@ -11,6 +11,17 @@ import { maskCpf, WrongPasswordError } from '../sign/pfx';
 import { log, showLog } from '../log';
 import { locale, t } from '../i18n';
 import { commentsMarkdown } from './export';
+
+type Model = { annotations: Annotation[]; metadata: DocMetadata; pages: PageSlot[]; view: ViewState };
+
+/** Typed array from whatever shape the webview message carried. */
+function bytesOf(d: any): Uint8Array {
+  if (d instanceof Uint8Array) return d;
+  if (d instanceof ArrayBuffer) return new Uint8Array(d);
+  if (ArrayBuffer.isView(d)) return new Uint8Array(d.buffer, d.byteOffset, d.byteLength);
+  if (d && typeof d === 'object') return Uint8Array.from(Object.values(d) as number[]);
+  throw new Error('Invalid file data');
+}
 
 interface PanelEntry {
   doc: InksealDocument;
@@ -28,7 +39,7 @@ export class InksealEditorProvider implements vscode.CustomEditorProvider<Inksea
   private panels = new Set<PanelEntry>();
   private active: PanelEntry | undefined;
   private requestSeq = 1;
-  private pending = new Map<number, (v: { annotations: Annotation[]; metadata: DocMetadata; view: ViewState }) => void>();
+  private pending = new Map<number, (v: Model) => void>();
   private watchers = new Map<string, vscode.FileSystemWatcher>();
   private selfWrites = new Map<string, number>();
 
@@ -105,6 +116,7 @@ export class InksealEditorProvider implements vscode.CustomEditorProvider<Inksea
       signReason: cfg.get<string>('signature.reason') ?? '',
       signLocation: cfg.get<string>('signature.location') ?? '',
       readOnly: doc.readOnly,
+      thumbnails: this.ctx.globalState.get<boolean>('inkseal.thumbnails', true),
     };
   }
 
@@ -121,6 +133,8 @@ export class InksealEditorProvider implements vscode.CustomEditorProvider<Inksea
       pdf: new Uint8Array(doc.state.display),
       annotations: doc.backupAnnotations ?? doc.state.annotations,
       metadata: doc.backupMetadata ?? doc.state.metadata,
+      pages: doc.pages,
+      sources: [...doc.sources.values()].map((s) => ({ ...s, pdf: new Uint8Array(s.pdf) })),
       info: doc.state.info,
       settings: this.settings(doc),
       restoreView: entry.lastView,
@@ -160,9 +174,28 @@ export class InksealEditorProvider implements vscode.CustomEditorProvider<Inksea
         entry.lastView = m.view;
         const resolve = this.pending.get(m.requestId);
         this.pending.delete(m.requestId);
-        resolve?.({ annotations: m.annotations, metadata: m.metadata, view: m.view });
+        resolve?.({ annotations: m.annotations, metadata: m.metadata, pages: m.pages, view: m.view });
         break;
       }
+      case 'addFiles': {
+        const files = m.files.map((f) => ({ name: f.name, data: bytesOf(f.data) }));
+        await this.addSources(entry, m.requestId, files, m.refSize);
+        break;
+      }
+      case 'pickPages': {
+        const picked = await vscode.window.showOpenDialog({
+          title: t('pickPages'),
+          canSelectMany: true,
+          filters: { [t('pagesFilter')]: ['pdf', 'png', 'jpg', 'jpeg'] },
+        });
+        if (!picked?.length) return;
+        const files = await Promise.all(picked.map(async (u) => ({ name: path.basename(u.fsPath), data: await vscode.workspace.fs.readFile(u) })));
+        await this.addSources(entry, m.requestId, files, m.refSize);
+        break;
+      }
+      case 'setThumbnails':
+        await this.ctx.globalState.update('inkseal.thumbnails', m.visible);
+        break;
       case 'pickImage': {
         const picked = await vscode.window.showOpenDialog({
           title: t('pickImage'),
@@ -206,7 +239,41 @@ export class InksealEditorProvider implements vscode.CustomEditorProvider<Inksea
     }
   }
 
-  private requestModel(entry: PanelEntry): Promise<{ annotations: Annotation[]; metadata: DocMetadata; view: ViewState }> {
+  /** Converts files to page sources and hands them to the webview, which inserts them. */
+  private async addSources(entry: PanelEntry, requestId: number, files: { name: string; data: Uint8Array }[], refSize: [number, number] | null) {
+    const sources = [];
+    const errors: string[] = [];
+    for (const f of files) {
+      try {
+        sources.push(await entry.doc.addSource(f.name, f.data, refSize ?? entry.doc.defaultPageSize));
+      } catch (e: any) {
+        const why = String(e?.message ?? e);
+        log(`insert ${f.name} failed: ${why}`);
+        errors.push(t(why === 'encrypted' ? 'insertEncrypted' : why === 'unsupported' ? 'insertUnsupported' : 'insertFailed', f.name));
+      }
+    }
+    this.post(entry, { type: 'sourcesAdded', requestId, sources: sources.map((s) => ({ ...s, pdf: new Uint8Array(s.pdf) })), errors });
+  }
+
+  /** Inserts files (e.g. selected in the Explorer) after the current page of the active PDF. */
+  async insertFiles(uris: vscode.Uri[]) {
+    const e = this.activeEntry();
+    if (!e) {
+      vscode.window.showWarningMessage(t('noActive'));
+      return;
+    }
+    if (e.doc.readOnly) return;
+    const files = await Promise.all(uris.map(async (u) => ({ name: path.basename(u.fsPath), data: await vscode.workspace.fs.readFile(u) })));
+    e.panel.reveal(undefined, false);
+    await this.addSources(e, 0, files, null);
+  }
+
+  find() {
+    const e = this.activeEntry();
+    if (e) this.post(e, { type: 'find' });
+  }
+
+  private requestModel(entry: PanelEntry): Promise<Model> {
     const requestId = this.requestSeq++;
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
@@ -227,11 +294,11 @@ export class InksealEditorProvider implements vscode.CustomEditorProvider<Inksea
     return undefined;
   }
 
-  private async currentModel(doc: InksealDocument): Promise<{ annotations: Annotation[]; metadata: DocMetadata | undefined }> {
+  private async currentModel(doc: InksealDocument): Promise<{ annotations: Annotation[]; metadata: DocMetadata | undefined; pages: PageSlot[] }> {
     const e = this.entryFor(doc);
-    if (!e || !e.ready) return { annotations: doc.backupAnnotations ?? doc.state.annotations, metadata: doc.backupMetadata ?? undefined };
+    if (!e || !e.ready) return { annotations: doc.backupAnnotations ?? doc.state.annotations, metadata: doc.backupMetadata ?? undefined, pages: doc.pages };
     const m = await this.requestModel(e);
-    return { annotations: m.annotations, metadata: m.metadata };
+    return { annotations: m.annotations, metadata: m.metadata, pages: m.pages };
   }
 
   // ---- save / revert / backup ----
@@ -240,8 +307,12 @@ export class InksealEditorProvider implements vscode.CustomEditorProvider<Inksea
     try {
       this.markSelfWrite(doc);
       const m = await this.currentModel(doc);
-      await doc.saveModel(m.annotations, m.metadata);
+      const reload = await doc.saveModel(m.annotations, m.metadata, m.pages);
       this.markSelfWrite(doc);
+      if (reload) {
+        this.broadcastLoad(doc);
+        return;
+      }
       for (const e of this.panels) {
         if (e.doc !== doc || !e.ready) continue;
         this.post(e, { type: 'settings', settings: this.settings(doc) });
@@ -256,7 +327,7 @@ export class InksealEditorProvider implements vscode.CustomEditorProvider<Inksea
 
   async saveCustomDocumentAs(doc: InksealDocument, destination: vscode.Uri): Promise<void> {
     const m = await this.currentModel(doc);
-    await doc.saveModel(m.annotations, m.metadata, destination);
+    await doc.saveModel(m.annotations, m.metadata, m.pages, destination);
   }
 
   async revertCustomDocument(doc: InksealDocument): Promise<void> {
@@ -266,7 +337,7 @@ export class InksealEditorProvider implements vscode.CustomEditorProvider<Inksea
 
   async backupCustomDocument(doc: InksealDocument, context: vscode.CustomDocumentBackupContext): Promise<vscode.CustomDocumentBackup> {
     const m = await this.currentModel(doc);
-    return doc.backup(context.destination, m.annotations, m.metadata);
+    return doc.backup(context.destination, m.annotations, m.metadata, m.pages);
   }
 
   // ---- commands ----
