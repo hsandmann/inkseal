@@ -81,6 +81,8 @@ export class Sidebar {
       this.renderList();
       if (this.tab === 'info') this.renderInfo();
     });
+    // Selecting an annotation on the page brings its card into view.
+    store.onSelection(() => (this.revealSelected = !!this.store.selectedId));
   }
 
   private renderTabs() {
@@ -210,6 +212,7 @@ export class Sidebar {
     this.renderList();
   }
 
+  private revealSelected = false;
   private rendering = false;
   private renderAgain = false;
 
@@ -264,6 +267,11 @@ export class Sidebar {
     if (activeKey) {
       const again = this.listEl.querySelector<HTMLElement>(`[data-key="${CSS.escape(activeKey)}"]`);
       again?.focus();
+    }
+    if (this.revealSelected && !this.focusRequest) {
+      this.revealSelected = false;
+      const id = this.store.selectedId;
+      if (id) this.listEl.querySelector<HTMLElement>(`[data-card="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' });
     }
     if (this.focusRequest) {
       const id = this.focusRequest;

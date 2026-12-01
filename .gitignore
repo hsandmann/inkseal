@@ -8,3 +8,5 @@ dev/harness-data.js
 test/certs/*.key
 test/certs/*.csr
 test/certs/*.srl
+dev/shots/data/
+dev/shots/out/

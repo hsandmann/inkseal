@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<!-- The Inkseal webview inside a VS Code-like window, for marketplace screenshots.
+     Query: ?data=demo|signed&theme=dark|light -->
+<html lang="en"><head><meta charset="UTF-8"><title>Inkseal screenshot</title>
+<link rel="stylesheet" href="../../dist/codicon.css">
+<style>
+  :root { --font: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; }
+  .dark {
+    --chrome: #181818; --chrome-fg: #cccccc; --chrome-muted: #868686; --chrome-border: #2b2b2b; --tab-active: #1f1f1f; --accent: #0078d4;
+    --vscode-editor-background: #1f1f1f; --vscode-foreground: #cccccc; --vscode-descriptionForeground: #9d9d9d; --vscode-panel-border: #2b2b2b;
+    --vscode-editorGroupHeader-tabsBackground: #1f1f1f; --vscode-sideBar-background: #181818; --vscode-toolbar-hoverBackground: rgba(90,93,94,.31);
+    --vscode-toolbar-activeBackground: rgba(99,102,103,.31); --vscode-focusBorder: #0078d4; --vscode-button-background: #0078d4; --vscode-button-foreground: #fff;
+    --vscode-button-hoverBackground: #026ec1; --vscode-button-secondaryBackground: #313131; --vscode-button-secondaryForeground: #cccccc;
+    --vscode-input-background: #313131; --vscode-input-foreground: #cccccc; --vscode-input-border: #3c3c3c; --vscode-editorWidget-background: #202020;
+    --vscode-editorWidget-border: #313131; --vscode-widget-shadow: rgba(0,0,0,.36); --vscode-dropdown-background: #313131; --vscode-dropdown-border: #3c3c3c;
+    --vscode-dropdown-foreground: #cccccc; --vscode-inputOption-activeBorder: #2488db; --vscode-inputValidation-warningBackground: #352a05;
+    --vscode-inputValidation-warningBorder: #b89500; --vscode-testing-iconPassed: #73c991; --vscode-errorForeground: #f85149;
+  }
+  .light {
+    --chrome: #f8f8f8; --chrome-fg: #3b3b3b; --chrome-muted: #616161; --chrome-border: #e5e5e5; --tab-active: #ffffff; --accent: #005fb8;
+    --vscode-editor-background: #ffffff; --vscode-foreground: #3b3b3b; --vscode-descriptionForeground: #616161; --vscode-panel-border: #e5e5e5;
+    --vscode-editorGroupHeader-tabsBackground: #f8f8f8; --vscode-sideBar-background: #f8f8f8; --vscode-toolbar-hoverBackground: rgba(184,184,184,.31);
+    --vscode-toolbar-activeBackground: rgba(166,166,166,.31); --vscode-focusBorder: #005fb8; --vscode-button-background: #005fb8; --vscode-button-foreground: #fff;
+    --vscode-button-hoverBackground: #0258a8; --vscode-button-secondaryBackground: #e5e5e5; --vscode-button-secondaryForeground: #3b3b3b;
+    --vscode-input-background: #ffffff; --vscode-input-foreground: #3b3b3b; --vscode-input-border: #cecece; --vscode-editorWidget-background: #f0f0f0;
+    --vscode-editorWidget-border: #e5e5e5; --vscode-widget-shadow: rgba(0,0,0,.16); --vscode-dropdown-background: #ffffff; --vscode-dropdown-border: #cecece;
+    --vscode-dropdown-foreground: #3b3b3b; --vscode-inputOption-activeBorder: #005fb8; --vscode-inputValidation-warningBackground: #fdf6e3;
+    --vscode-inputValidation-warningBorder: #d4a72c; --vscode-testing-iconPassed: #388a34; --vscode-errorForeground: #c72e0f;
+  }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0d12; }
+  html { --vscode-font-family: var(--font); --vscode-font-size: 13px; font-family: var(--font); font-size: 13px; }
+  .win { position: absolute; inset: 0; display: grid; grid-template-rows: 35px 1fr 22px; background: var(--chrome); color: var(--chrome-fg); }
+  .title { display: flex; align-items: center; justify-content: center; position: relative; border-bottom: 1px solid var(--chrome-border); font-size: 12.5px; color: var(--chrome-fg); }
+  .lights { position: absolute; left: 12px; top: 11px; display: flex; gap: 8px; }
+  .lights i { width: 12px; height: 12px; border-radius: 50%; display: block; }
+  .search { display: flex; align-items: center; gap: 6px; width: 36%; height: 22px; border: 1px solid var(--chrome-border); border-radius: 6px; justify-content: center; color: var(--chrome-muted); background: color-mix(in srgb, var(--chrome), #fff 3%); }
+  .vbody { display: grid; grid-template-columns: 48px 1fr; min-height: 0; }
+  .activity { display: flex; flex-direction: column; align-items: center; gap: 4px; padding-top: 6px; border-right: 1px solid var(--chrome-border); }
+  .activity i { font-size: 24px; color: var(--chrome-muted); width: 48px; height: 46px; display: flex; align-items: center; justify-content: center; }
+  .activity i.on { color: var(--chrome-fg); box-shadow: inset 2px 0 0 var(--accent); }
+  .editor { display: grid; grid-template-rows: 35px 1fr; min-width: 0; min-height: 0; }
+  .tabs { display: flex; align-items: stretch; border-bottom: 1px solid var(--chrome-border); }
+  .vtab { display: flex; align-items: center; gap: 6px; padding: 0 12px 0 12px; background: var(--tab-active); box-shadow: inset 0 1px 0 var(--accent); border-right: 1px solid var(--chrome-border); }
+  .vtab.off { background: transparent; box-shadow: none; color: var(--chrome-muted); }
+  .vtab .pdf { color: #e5534b; font-size: 15px; }
+  .vtab .close { font-size: 14px; margin-left: 6px; color: var(--chrome-muted); }
+  .actions { margin-left: auto; display: flex; align-items: center; gap: 2px; padding-right: 8px; }
+  .actions i { font-size: 16px; color: var(--chrome-fg); width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; }
+  .webview { position: relative; min-height: 0; transform: translateZ(0); overflow: hidden; background: var(--vscode-editor-background); }
+  body #app { height: 100% !important; }
+  .status { display: flex; align-items: center; gap: 14px; padding-right: 12px; border-top: 1px solid var(--chrome-border); font-size: 12px; color: var(--chrome-fg); }
+  .status .remote { background: var(--accent); color: #fff; height: 100%; display: flex; align-items: center; padding: 0 10px; }
+  .status .r { margin-left: auto; display: flex; gap: 14px; }
+  .status i { font-size: 14px; vertical-align: -2px; }
+</style>
+</head><body>
+<div class="win" id="win">
+  <div class="title">
+    <div class="lights"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i></div>
+    <div class="search"><i class="codicon codicon-search"></i> reading-group</div>
+  </div>
+  <div class="vbody">
+    <div class="activity">
+      <i class="codicon codicon-files on"></i><i class="codicon codicon-search"></i><i class="codicon codicon-source-control"></i><i class="codicon codicon-debug-alt"></i><i class="codicon codicon-extensions"></i>
+    </div>
+    <div class="editor">
+      <div class="tabs">
+        <div class="vtab off"><i class="codicon codicon-markdown" style="color:#519aba"></i> notes.md</div>
+        <div class="vtab"><i class="codicon codicon-file-pdf pdf"></i> <span id="tabname">llama.pdf</span><i class="codicon codicon-close close"></i></div>
+        <div class="actions"><i class="codicon codicon-workspace-trusted"></i><i class="codicon codicon-export"></i><i class="codicon codicon-split-horizontal"></i><i class="codicon codicon-ellipsis"></i></div>
+      </div>
+      <div class="webview"><div id="app"></div></div>
+    </div>
+  </div>
+  <div class="status">
+    <span class="remote"><i class="codicon codicon-remote"></i></span>
+    <span><i class="codicon codicon-source-control"></i> main</span>
+    <span><i class="codicon codicon-error"></i> 0 <i class="codicon codicon-warning"></i> 0</span>
+    <span class="r"><span>Inkseal</span><span><i class="codicon codicon-bell"></i></span></span>
+  </div>
+</div>
+<script>
+const q = new URLSearchParams(location.search);
+const theme = q.get('theme') || 'dark';
+document.documentElement.classList.add(theme);
+document.body.classList.add(theme === 'dark' ? 'vscode-dark' : 'vscode-light');
+if (q.get('tab')) document.getElementById('tabname').textContent = q.get('tab');
+window.INKSEAL_BOOT = { workerUrl: '../../dist/pdfjs/pdf.worker.min.mjs', cMapUrl: '../../dist/pdfjs/cmaps/', standardFontDataUrl: '../../dist/pdfjs/standard_fonts/', wasmUrl: '../../dist/pdfjs/wasm/', locale: 'en' };
+window.harnessLog = [];
+// Illustration helpers for screenshots (not part of the extension).
+window.cursor = (x, y) => {
+  let c = document.getElementById('fake-cursor');
+  if (!c) {
+    c = document.createElement('div');
+    c.id = 'fake-cursor';
+    c.style.cssText = 'position:fixed;z-index:99999;pointer-events:none;width:22px;height:22px;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.5))';
+    c.innerHTML = '<svg viewBox="0 0 22 22" width="22" height="22"><path d="M3 2l14 9.5-6.4 1.3L7.6 19z" fill="#fff" stroke="#111" stroke-width="1.3" stroke-linejoin="round"/></svg>';
+    document.body.append(c);
+  }
+  c.style.left = x - 3 + 'px';
+  c.style.top = y - 2 + 'px';
+};
+window.dragGhost = (x, y, name) => {
+  const g = document.createElement('div');
+  g.style.cssText = 'position:fixed;z-index:99998;pointer-events:none;display:flex;align-items:center;gap:7px;padding:6px 10px 6px 8px;border-radius:7px;background:rgba(32,32,32,.92);color:#eee;font:12.5px var(--font);box-shadow:0 6px 18px rgba(0,0,0,.45);border:1px solid #3c3c3c';
+  g.innerHTML = '<i class="codicon codicon-file-pdf" style="color:#e5534b;font-size:16px"></i>' + name + '<span style="margin-left:4px;width:16px;height:16px;border-radius:50%;background:#2ea043;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:12px">+</span>';
+  g.style.left = x + 'px';
+  g.style.top = y + 'px';
+  document.body.append(g);
+  window.cursor(x - 6, y - 8);
+};
+const send = (m) => setTimeout(() => window.postMessage(m, '*'), 10);
+const b64 = (s) => { const bin = atob(s); const a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; };
+window.SETTINGS = { author: 'Alex Morgan', colors: [], locale: 'en', signReason: 'Review approved', signLocation: 'Reading group', readOnly: false, thumbnails: true, selectionToolbar: true };
+let srcSeq = 1;
+window.loadDoc = (annotations, pages, sources) => {
+  const pdf = b64(HARNESS.pdf);
+  send({ type: 'load', pdf, annotations: annotations ?? HARNESS.annotations, metadata: HARNESS.metadata, pages: pages ?? Array.from({ length: HARNESS.info.pageCount }, (_, index) => ({ src: '', index, rotate: 0 })), sources: sources ?? [], info: HARNESS.info, settings: window.SETTINGS });
+};
+window.acquireVsCodeApi = () => ({
+  getState: () => null, setState: () => {},
+  postMessage: (m) => {
+    window.harnessLog.push(m);
+    if (m.type === 'ready') { window.loadDoc(); send({ type: 'savedSignatures', images: [HARNESS.signature] }); }
+    if (m.type === 'getCertificate' || m.type === 'chooseCertificate') send({ type: 'certificate', path: '/Users/alex/certs/alex-morgan.pfx', name: 'alex-morgan.pfx' });
+    if (m.type === 'addFiles' || m.type === 'pickPages') send({ type: 'sourcesAdded', requestId: m.requestId, sources: [{ id: 'src-' + srcSeq++, name: 'review.pdf', pageCount: 1, pdf: b64(HARNESS.review) }], errors: [] });
+  },
+});
+const s = document.createElement('script');
+s.src = `data/${q.get('data') || 'demo'}.js`;
+s.onload = () => { const m = document.createElement('script'); m.type = 'module'; m.src = '../../dist/webview.js'; document.body.append(m); };
+document.body.append(s);
+</script>
+</body></html>

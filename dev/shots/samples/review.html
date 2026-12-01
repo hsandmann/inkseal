@@ -1,0 +1,45 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@page { size: A4; margin: 0 }
+body { margin: 0; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; color: #1d2433; }
+.page { position: relative; width: 595pt; height: 842pt; box-sizing: border-box; padding: 64pt 60pt; }
+.kicker { font-size: 9pt; letter-spacing: .14em; text-transform: uppercase; color: #5b6b8c; }
+h1 { font-size: 22pt; margin: 6pt 0 2pt; letter-spacing: -.01em; }
+.sub { font-size: 11pt; color: #5b6b8c; margin-bottom: 22pt; }
+.grid { display: grid; grid-template-columns: 110pt 1fr; gap: 6pt 12pt; font-size: 10.5pt; margin-bottom: 22pt; }
+.grid b { color: #5b6b8c; font-weight: 600; }
+.badge { display: inline-block; padding: 1pt 8pt; border-radius: 9pt; background: #e3f6e8; color: #1e7b3c; font-weight: 700; font-size: 9.5pt; }
+h2 { font-size: 12pt; margin: 18pt 0 6pt; border-bottom: 1pt solid #dfe4ee; padding-bottom: 4pt; }
+p, li { font-size: 10.5pt; line-height: 1.5; }
+ul { padding-left: 14pt; margin: 4pt 0; }
+table { border-collapse: collapse; width: 100%; font-size: 10pt; margin-top: 4pt; }
+td, th { text-align: left; padding: 5pt 6pt; border-bottom: 1pt solid #eef1f6; }
+th { color: #5b6b8c; font-weight: 600; }
+.bar { height: 6pt; border-radius: 3pt; background: linear-gradient(90deg,#4c6ef5,#15aabf); }
+.sign { position: absolute; left: 315pt; top: 662pt; width: 230pt; height: 100pt; border: 1pt dashed #b8c2d6; border-radius: 6pt; }
+.sign-label { position: absolute; left: 315pt; top: 768pt; width: 230pt; font-size: 8.5pt; color: #5b6b8c; text-align: center; }
+.foot { position: absolute; left: 60pt; bottom: 40pt; font-size: 8pt; color: #8a96ad; }
+</style></head><body><div class="page">
+<div class="kicker">AI Reading Group · Paper review</div>
+<h1>LLaMA: Open and Efficient Foundation Language Models</h1>
+<div class="sub">Touvron et al., Meta AI · arXiv:2302.13971</div>
+<div class="grid">
+  <b>Reviewer</b><span>Alex Morgan</span>
+  <b>Session</b><span>Foundation models, week 7</span>
+  <b>Decision</b><span><span class="badge">Recommended reading</span></span>
+</div>
+<h2>Summary</h2>
+<p>The paper shows that state-of-the-art language models can be trained on publicly available data only.
+LLaMA-13B outperforms GPT-3 (175B) on most benchmarks, and LLaMA-65B is competitive with Chinchilla-70B and PaLM-540B.</p>
+<h2>Strengths</h2>
+<ul><li>Training data, architecture and optimizer described in enough detail to reproduce.</li>
+<li>Inference budget, not only training budget, drives the choice of model size.</li>
+<li>Careful evaluation, including bias, toxicity and carbon footprint.</li></ul>
+<h2>Scores</h2>
+<table><tr><th>Criterion</th><th style="width:40%">Score</th><th>/ 5</th></tr>
+<tr><td>Clarity</td><td><div class="bar" style="width:90%"></div></td><td>4.5</td></tr>
+<tr><td>Reproducibility</td><td><div class="bar" style="width:100%"></div></td><td>5.0</td></tr>
+<tr><td>Impact</td><td><div class="bar" style="width:100%"></div></td><td>5.0</td></tr>
+<tr><td>Novelty</td><td><div class="bar" style="width:70%"></div></td><td>3.5</td></tr></table>
+<div class="sign"></div><div class="sign-label">Approved by the reviewer</div>
+<div class="foot">Sample document for Inkseal screenshots. The reviewed paper is licensed CC BY 4.0.</div>
+</div></body></html>

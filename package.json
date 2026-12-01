@@ -18,24 +18,37 @@
     "vscode": "^1.100.0"
   },
   "categories": [
-    "Other",
-    "Visualization"
+    "Visualization",
+    "Education",
+    "Other"
   ],
   "keywords": [
     "pdf",
+    "pdf viewer",
+    "pdf editor",
+    "pdf annotator",
+    "pdf reader",
     "annotate",
     "highlight",
-    "comment",
+    "comments",
     "review",
+    "markup",
+    "merge pdf",
+    "thumbnails",
+    "search",
     "sign",
     "signature",
     "digital signature",
+    "e-signature",
     "pades",
+    "pkcs12",
+    "certificate",
     "icp-brasil",
+    "assinatura digital",
     "certificado digital",
-    "assinatura",
-    "pdf editor",
-    "pdf viewer"
+    "research",
+    "papers",
+    "notes"
   ],
   "main": "./dist/extension.js",
   "activationEvents": [],
@@ -429,5 +442,10 @@
     "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.28.2",
     "typescript": "^7.0.2"
-  }
+  },
+  "galleryBanner": {
+    "color": "#1B2C5A",
+    "theme": "dark"
+  },
+  "pricing": "Free"
 }

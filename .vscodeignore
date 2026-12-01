@@ -7,5 +7,6 @@
 !package.nls.pt-br.json
 !README.md
 !LICENSE
+!THIRD-PARTY-NOTICES.md
 !CHANGELOG.md
 dist/**/*.map

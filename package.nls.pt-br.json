@@ -1,6 +1,6 @@
 {
-  "displayName": "Inkseal — Revisão e Assinatura Digital de PDF",
-  "description": "Revise, anote e assine PDFs no VS Code: destaques, comentários com respostas e status de revisão, desenho, formas, caixas de texto, imagens, assinatura manuscrita e assinatura PAdES com certificado digital (PKCS#12 / ICP-Brasil A1).",
+  "displayName": "Inkseal — Visualizador, Editor e Assinador de PDF",
+  "description": "Veja, anote, revise e assine PDFs sem sair do VS Code: destaques, comentários com respostas, desenho, busca, miniaturas, merge arrastando arquivos, assinatura manuscrita e com certificado digital (PAdES, ICP-Brasil). Tudo salvo como PDF padrão.",
   "cmd.sign": "Assinar com Certificado Digital…",
   "cmd.chooseCert": "Escolher Certificado (.pfx/.p12)…",
   "cmd.forgetPassword": "Esquecer Senha Salva do Certificado",
