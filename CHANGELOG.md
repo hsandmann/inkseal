@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.1
 
 - The comments, signatures and info panel on the right now starts closed, leaving the page more room.
   Open it with the panel button in the toolbar; it also opens by itself when you add a comment.
