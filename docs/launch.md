@@ -19,7 +19,7 @@ isso, **as imagens precisam estar no GitHub antes de publicar**.
   threads, drawing, find, page thumbnails, merge by drag and drop, handwritten and certificate signatures
   (PAdES, ICP-Brasil). Saved as standard PDF.
 - **Categorias:** Visualization, Education, Other
-- **Banner:** azul-marinho `#1B2C5A`, tema escuro (combina com o ícone)
+- **Banner:** azul-claro `#E0F2FE`, tema claro (combina com o ícone)
 
 | Imagem | Onde entra |
 |---|---|

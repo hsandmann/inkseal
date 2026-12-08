@@ -446,8 +446,8 @@
     "typescript": "^7.0.2"
   },
   "galleryBanner": {
-    "color": "#1B2C5A",
-    "theme": "dark"
+    "color": "#E0F2FE",
+    "theme": "light"
   },
   "pricing": "Free"
 }

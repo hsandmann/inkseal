@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.3
+
+- New icon: round and lighter, with the page, the signature and the seal on a light blue circle. The
+  store banner follows it.
+
 ## 0.1.2
 
 - The comments, signatures and info panel on the right now starts closed, leaving the page more room.
