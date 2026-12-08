@@ -1,6 +1,6 @@
-<p align="center"><img src="media/icon.png" width="112" alt="Inkseal logo"></p>
+<p align="center"><img src="media/icon.png" width="112" alt="Inkseal PDF logo"></p>
 
-<h1 align="center">Inkseal</h1>
+<h1 align="center">Inkseal PDF</h1>
 
 <p align="center"><b>The PDF viewer, editor and signer for VS Code.</b><br>
 Read, highlight, discuss, organize and digitally sign PDFs without leaving your editor.</p>

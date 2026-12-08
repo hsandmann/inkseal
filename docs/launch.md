@@ -63,6 +63,10 @@ Antes de tudo, gere o pacote: `npm run package` cria `inkseal-0.1.0.vsix` na rai
    - **Workflow:** `publish.yml`
    - **Environment:** deixe vazio
 
+   Se a conta que criou a política sair de **Members**, a publicação pelo GitHub Actions pode falhar
+   com 401 (*token could not be exchanged for the specified publisher*). Foi o que aconteceu na 0.1.3:
+   voltou a funcionar depois de criar a política com a conta que ficou como Owner e apagar a antiga.
+
 ### Open VSX (Eclipse Foundation)
 
 1. Crie uma conta em [accounts.eclipse.org](https://accounts.eclipse.org/user/register) e preencha o
