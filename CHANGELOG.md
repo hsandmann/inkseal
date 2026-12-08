@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4
+
+- Shorter store name: Inkseal PDF.
+
 ## 0.1.3
 
 - New icon: round and lighter, with the page, the signature and the seal on a light blue circle. The
