@@ -503,7 +503,7 @@ type Placement = { visible: boolean; page: number; rect: [number, number, number
 let lastSign: { placement: Placement; values: SignDialogValues } | null = null;
 
 function openSignDialog(placement: Placement, prev?: Partial<SignDialogValues> & { error?: string }) {
-  signDialog(store, placement.visible, (values) => requestSign(placement, values), prev);
+  signDialog(store, placement.visible, (values) => requestSign(placement, values), prev, { set: (cb) => (pendingSignatureImage = cb) });
 }
 
 function requestSign(placement: Placement, values: SignDialogValues) {

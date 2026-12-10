@@ -62,8 +62,26 @@ function trimCanvas(c: HTMLCanvasElement, pad = 6): string | null {
 const INK_COLORS = ['#000000', '#1c3faa', '#0b6e4f'];
 const FONTS = ['"Segoe Script"', '"Snell Roundhand"', '"Brush Script MT"', '"Lucida Handwriting"', '"Apple Chancery"', 'cursive'];
 
-export function signaturePad(store: Store, onPick: (png: string) => void, onCancel: () => void, pendingImage: { set: (cb: (data: string) => void) => void }) {
-  let tab: 'draw' | 'type' | 'upload' | 'saved' = store.savedSignatures.length ? 'saved' : 'draw';
+type SigTab = 'none' | 'saved' | 'draw' | 'type' | 'upload';
+type PendingImage = { set: (cb: (data: string) => void) => void };
+
+/**
+ * The handwritten signature editor: draw, type, upload an image or pick a saved one. The signature pad
+ * shows it in its own dialog; the certificate dialog embeds it with an extra "None" tab.
+ */
+function signatureEditor(
+  store: Store,
+  pendingImage: PendingImage,
+  opts: {
+    withNone: boolean;
+    /** Signature already chosen (certificate dialog retry); it opens on the saved tab. */
+    initial?: string | null;
+    /** Pad dialog: clicking a saved signature uses it right away. Without it the click selects it. */
+    onSavedPick?: (png: string) => void;
+  },
+) {
+  let selected: string | null = opts.initial ?? null;
+  let tab: SigTab = selected ? 'saved' : opts.withNone ? 'none' : store.savedSignatures.length ? 'saved' : 'draw';
   let inkColor = INK_COLORS[0];
   let save = true;
   const body = h('div', { class: 'sigpad' });
@@ -169,7 +187,8 @@ export function signaturePad(store: Store, onPick: (png: string) => void, onCanc
   };
   pendingImage.set((data) => {
     uploaded = data;
-    renderUpload();
+    tab = 'upload';
+    render();
   });
 
   const colorRow = () => h('div', { class: 'ink-colors' }, ...INK_COLORS.map((c) => {
@@ -178,10 +197,13 @@ export function signaturePad(store: Store, onPick: (png: string) => void, onCanc
     return b;
   }));
 
+  const tabKeys: SigTab[] = opts.withNone ? ['none', 'saved', 'draw', 'type', 'upload'] : ['draw', 'type', 'upload', 'saved'];
   const render = () => {
-    tabs.replaceChildren(...(['draw', 'type', 'upload', 'saved'] as const).map((k) => h('button', { class: `seg-btn ${tab === k ? 'active' : ''}`, onclick: () => { tab = k; render(); } }, t(k === 'upload' ? 'upload' : k))));
+    tabs.replaceChildren(...tabKeys.map((k) => h('button', { class: `seg-btn ${tab === k ? 'active' : ''}`, onclick: () => { tab = k; render(); } }, t(k))));
     pane.replaceChildren();
-    if (tab === 'draw') {
+    if (tab === 'none') {
+      pane.append(h('div', { class: 'hint' }, t('noHandwrittenHint')));
+    } else if (tab === 'draw') {
       pane.append(h('div', { class: 'sig-surface' }, canvas, h('div', { class: 'baseline' })), h('div', { class: 'row' }, colorRow(), h('span', { class: 'spacer' }), btn(t('clear'), () => { strokes.length = 0; redraw(); })));
     } else if (tab === 'type') {
       pane.append(nameInput, h('div', { class: 'sig-surface' }, typedCanvas), h('div', { class: 'row' }, colorRow(), h('span', { class: 'spacer' })), fontRow);
@@ -192,43 +214,66 @@ export function signaturePad(store: Store, onPick: (png: string) => void, onCanc
       pane.append(h('div', { class: 'row' }, btn(t('chooseImage'), () => post({ type: 'pickImage', purpose: 'signature' })), h('label', { class: 'check' }, cb, t('removeBackground'))), ...(uploaded ? [h('div', { class: 'sig-surface checker' }, uploadPreview)] : []));
       if (uploaded) renderUpload();
     } else {
-      if (!store.savedSignatures.length) pane.append(h('div', { class: 'empty' }, t('noSaved')));
-      const grid = h('div', { class: 'saved-grid' });
-      store.savedSignatures.forEach((s, i) => {
-        const item = h('div', { class: 'saved-item', onclick: () => { picked = true; m.close(); onPick(s); } },
+      // A chosen signature that is not in the saved list (made without "save for later") still shows.
+      const list = selected && !store.savedSignatures.includes(selected) ? [selected, ...store.savedSignatures] : store.savedSignatures;
+      if (!list.length) pane.append(h('div', { class: 'empty' }, t('noSaved')));
+      const grid = h('div', { class: `saved-grid ${opts.withNone ? 'compact' : ''}` });
+      list.forEach((s) => {
+        const i = store.savedSignatures.indexOf(s);
+        const item = h('div', { class: `saved-item ${!opts.onSavedPick && selected === s ? 'active' : ''}`, onclick: () => { if (opts.onSavedPick) opts.onSavedPick(s); else { selected = s; render(); } } },
           h('img', { src: `data:image/png;base64,${s}`, alt: '' }),
-          h('button', { class: 'icon-btn small del', title: t('delete'), onclick: (e: Event) => { e.stopPropagation(); post({ type: 'deleteSignatureImage', index: i }); store.savedSignatures.splice(i, 1); render(); } }, h('i', { class: 'codicon codicon-trash' })));
+          ...(i < 0 ? [] : [h('button', { class: 'icon-btn small del', title: t('delete'), onclick: (e: Event) => { e.stopPropagation(); post({ type: 'deleteSignatureImage', index: i }); store.savedSignatures.splice(i, 1); if (selected === s) selected = null; render(); } }, h('i', { class: 'codicon codicon-trash' }))]));
         grid.append(item);
       });
       pane.append(grid);
     }
-    saveRow.hidden = tab === 'saved';
+    saveRow.hidden = tab === 'saved' || tab === 'none';
   };
 
   const saveCb = h('input', { type: 'checkbox', checked: save }) as HTMLInputElement;
   saveCb.addEventListener('change', () => (save = saveCb.checked));
   const saveRow = h('label', { class: 'check save-row' }, saveCb, t('saveForLater'));
   body.append(saveRow);
+  render();
 
-  let picked = false;
-  const m = modal(t('sigPadTitle'), body, [
-    btn(t('cancel'), () => m.close()),
-    btn(t('useSignature'), () => {
+  return {
+    el: body,
+    tab: () => tab,
+    /**
+     * The signature on the current tab as base64 PNG: null for "None" or when the tab is empty (nothing
+     * drawn, typed, uploaded or selected). A new drawing, text or image is saved for later if asked.
+     */
+    result(): string | null {
+      if (tab === 'saved') return selected;
       let png: string | null = null;
       if (tab === 'draw') png = trimCanvas(canvas);
       else if (tab === 'type') png = nameInput.value.trim() ? trimCanvas(typedCanvas) : null;
       else if (tab === 'upload') png = uploaded ? trimCanvas(uploadPreview, 2) : null;
-      if (!png) return;
-      if (save) post({ type: 'saveSignatureImage', image: png });
-      picked = true;
-      m.close();
-      onPick(png);
+      if (png && save) post({ type: 'saveSignatureImage', image: png });
+      return png;
+    },
+    dispose: () => pendingImage.set(() => {}),
+  };
+}
+
+export function signaturePad(store: Store, onPick: (png: string) => void, onCancel: () => void, pendingImage: PendingImage) {
+  let picked = false;
+  const pick = (png: string) => {
+    picked = true;
+    m.close();
+    onPick(png);
+  };
+  const editor = signatureEditor(store, pendingImage, { withNone: false, onSavedPick: pick });
+  const m = modal(t('sigPadTitle'), editor.el, [
+    btn(t('cancel'), () => m.close()),
+    btn(t('useSignature'), () => {
+      const png = editor.result();
+      if (png) pick(png);
     }, true),
   ], () => {
-    pendingImage.set(() => {});
+    editor.dispose();
     if (!picked) onCancel();
   });
-  render();
 }
 
 export interface SignDialogValues {
@@ -251,12 +296,12 @@ export function signDialog(
   visible: boolean,
   onSubmit: (o: SignDialogValues) => void,
   prev?: Partial<SignDialogValues> & { error?: string },
+  pendingImage: PendingImage = { set: () => {} },
 ) {
   post({ type: 'getCertificate' });
   const reason = h('input', { type: 'text', class: 'text-input', value: prev?.reason ?? store.settings.signReason, placeholder: t('reason') }) as HTMLInputElement;
   const location = h('input', { type: 'text', class: 'text-input', value: prev?.location ?? store.settings.signLocation, placeholder: t('location') }) as HTMLInputElement;
   const password = h('input', { type: 'password', class: 'text-input', placeholder: t('certPassword'), autocomplete: 'off' }) as HTMLInputElement;
-  let image: string | null = prev?.image ?? null;
 
   const certName = h('span', { class: 'cert-name' });
   const certRow = h('div', { class: 'cert-row' },
@@ -271,20 +316,19 @@ export function signDialog(
   renderCert();
   certificateState.listeners.add(renderCert);
 
-  const grid = h('div', { class: 'saved-grid compact' });
-  const renderGrid = () => {
-    grid.replaceChildren(
-      h('div', { class: `saved-item none ${image === null ? 'active' : ''}`, onclick: () => { image = null; renderGrid(); } }, t('none')),
-      ...store.savedSignatures.map((s) => h('div', { class: `saved-item ${image === s ? 'active' : ''}`, onclick: () => { image = s; renderGrid(); } }, h('img', { src: `data:image/png;base64,${s}`, alt: '' }))),
-    );
-  };
-  renderGrid();
+  const editor = visible ? signatureEditor(store, pendingImage, { withNone: true, initial: prev?.image ?? null }) : null;
   const errorEl = h('div', { class: 'form-error', role: 'alert' }, prev?.error ?? '');
   errorEl.hidden = !prev?.error;
 
   const submit = () => {
     if (!certificateState.name) {
       errorEl.textContent = t('noCertChosen');
+      errorEl.hidden = false;
+      return;
+    }
+    const image = editor ? editor.result() : null;
+    if (editor && !image && editor.tab() !== 'none') {
+      errorEl.textContent = t('handwrittenMissing');
       errorEl.hidden = false;
       return;
     }
@@ -301,11 +345,14 @@ export function signDialog(
     h('label', {}, t('certPassword'), password),
     h('label', {}, t('reason'), reason),
     h('label', {}, t('location'), location),
-    visible ? h('div', { class: 'field' }, h('div', { class: 'field-label' }, t('includeHandwritten')), grid) : h('div', { class: 'hint' }, t('invisibleHint')),
+    editor ? h('div', { class: 'field' }, h('div', { class: 'field-label' }, t('includeHandwritten')), editor.el) : h('div', { class: 'hint' }, t('invisibleHint')),
   );
   const m = modal(t('signDialogTitle'), body, [
     btn(t('cancel'), () => m.close()),
     btn(t('signNow'), submit, true),
-  ], () => certificateState.listeners.delete(renderCert));
+  ], () => {
+    certificateState.listeners.delete(renderCert);
+    editor?.dispose();
+  });
   setTimeout(() => password.focus(), 50);
 }

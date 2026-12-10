@@ -254,6 +254,7 @@ textarea:focus, input:focus, select:focus { outline: 1px solid var(--accent); ou
 .saved-item .del { position: absolute; top: 2px; right: 2px; color: #333; background: rgba(255, 255, 255, 0.9); }
 .form { display: flex; flex-direction: column; gap: 10px; }
 .form label { display: flex; flex-direction: column; gap: 4px; color: var(--muted); font-size: 12px; }
+.form label.check { flex-direction: row; align-self: flex-start; color: var(--fg); font-size: inherit; }
 .field-label { color: var(--muted); font-size: 12px; margin-bottom: 6px; }
 
 /* ---------- toasts / busy ---------- */

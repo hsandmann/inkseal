@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.5
+
+- The certificate signing dialog now has the same handwritten signature tabs as the signature pad: None,
+  Saved, Draw, Type and Image. A new signature can be made there without leaving the dialog.
+- README: the VS Code Marketplace version badge, retired by shields.io, now comes from vsmarketplacebadges.dev.
+
 ## 0.1.4
 
 - Shorter store name: Inkseal PDF.

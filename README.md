@@ -6,7 +6,7 @@
 Read, highlight, discuss, organize and digitally sign PDFs without leaving your editor.</p>
 
 <p align="center">
-  <a href="https://marketplace.visualstudio.com/items?itemName=hsandmann.inkseal"><img src="https://img.shields.io/visual-studio-marketplace/v/hsandmann.inkseal?label=VS%20Code%20Marketplace&color=1B2C5A" alt="VS Code Marketplace"></a>
+  <a href="https://marketplace.visualstudio.com/items?itemName=hsandmann.inkseal"><img src="https://vsmarketplacebadges.dev/version/hsandmann.inkseal.svg?label=VS%20Code%20Marketplace&color=1B2C5A" alt="VS Code Marketplace"></a>
   <a href="https://open-vsx.org/extension/hsandmann/inkseal"><img src="https://img.shields.io/open-vsx/v/hsandmann/inkseal?label=Open%20VSX&color=1B2C5A" alt="Open VSX"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1B2C5A" alt="MIT license"></a>
 </p>
@@ -78,7 +78,9 @@ breaks. Every match is highlighted and `Enter` jumps to the next one.
 Draw your signature, type it in a script font or upload a photo (the white background is removed), and
 place it like a stamp. For legally binding signatures, sign with a PKCS#12 certificate (`.pfx`/`.p12`):
 Inkseal creates **PAdES** signatures (PDF Advanced Electronic Signatures), visible or invisible, with an
-optional RFC 3161 trusted timestamp. Several people can sign the same file one after the other.
+optional RFC 3161 trusted timestamp. The visible certificate signature can carry a handwritten one too: pick a
+saved signature or draw, type or upload a new one right in the signing dialog. Several people can sign the
+same file one after the other.
 
 ![Signing dialog with certificate, password and handwritten signature](media/marketplace/sign.png)
 

@@ -339,6 +339,7 @@ scenes.sign = async (cdp) => {
   await cdp.eval(() => {
     const pw = document.querySelector('.modal input[type="password"]');
     if (pw) { pw.value = 'demo-pass'; pw.dispatchEvent(new Event('input', { bubbles: true })); }
+    [...document.querySelectorAll('.modal .seg-btn')].find((b) => /saved/i.test(b.textContent))?.click();
     [...document.querySelectorAll('.modal .saved-item')].find((x) => x.querySelector('img'))?.click();
     document.activeElement?.blur?.();
   });
