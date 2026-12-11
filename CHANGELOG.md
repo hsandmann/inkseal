@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.6
+
+- Store name: Inkseal PDF Viewer, Editor & Signer, so the extension shows up in searches for a PDF viewer,
+  editor or signer.
+
 ## 0.1.5
 
 - The certificate signing dialog now has the same handwritten signature tabs as the signature pad: None,

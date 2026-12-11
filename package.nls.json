@@ -1,5 +1,5 @@
 {
-  "displayName": "Inkseal PDF",
+  "displayName": "Inkseal PDF Viewer, Editor & Signer",
   "description": "View, annotate, review and sign PDFs without leaving VS Code: highlights, comment threads, drawing, find, page thumbnails, merge by drag and drop, handwritten and certificate signatures (PAdES, ICP-Brasil). Saved as standard PDF.",
   "cmd.sign": "Sign with Digital Certificate…",
   "cmd.chooseCert": "Choose Certificate (.pfx/.p12)…",
