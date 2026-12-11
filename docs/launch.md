@@ -13,9 +13,9 @@ palavras-chave vêm do `package.json` (com traduções em `package.nls.*.json`).
 `README.md` e o `vsce` troca os caminhos relativos das imagens por links do GitHub ao empacotar. Por
 isso, **as imagens precisam estar no GitHub antes de publicar**.
 
-- **Nome:** Inkseal PDF Viewer, Editor & Signer (em português: Inkseal PDF: Visualizador, Editor e
-  Assinador). As duas lojas dão mais peso ao nome que à descrição e às tags: ter "PDF Viewer", "Editor" e
-  "Signer" no nome sobe a extensão nessas buscas. Com só "Inkseal PDF" ela caiu para 35º em `pdf viewer`.
+- **Nome:** Inkseal PDF, curto e igual nas duas línguas. As duas lojas dão mais peso ao nome que à
+  descrição e às tags: na 0.1.6 o nome "Inkseal PDF Viewer, Editor & Signer" levou a extensão a 7º/8º em
+  `pdf editor`, mas ela caiu na busca `pdf`. Na 0.1.7 voltamos a "Inkseal PDF" porque é mais bonito.
 - **Descrição curta:** View, annotate, review and sign PDFs without leaving VS Code: highlights, comment
   threads, drawing, find, page thumbnails, merge by drag and drop, handwritten and certificate signatures
   (PAdES, ICP-Brasil). Saved as standard PDF.

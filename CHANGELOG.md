@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.7
+
+- Store name back to Inkseal PDF.
+
 ## 0.1.6
 
 - Store name: Inkseal PDF Viewer, Editor & Signer, so the extension shows up in searches for a PDF viewer,
